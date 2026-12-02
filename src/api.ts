@@ -5,6 +5,7 @@ import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateCheck } from './
 const SCHEDULE_KEY = 'schedule'
 const LAYOUT_KEY = 'layout'
 const LANGUAGE_KEY = 'language'
+const THEME_KEY = 'seasonalTheme'
 let storePromise: Promise<Store> | null = null
 
 function getStore(): Promise<Store> {
@@ -103,4 +104,17 @@ export function checkForUpdate(): Promise<UpdateCheck> {
 /** Opens the GitHub releases page in the default browser. The address lives in Rust (remote.rs). */
 export function openReleasePage(): Promise<void> {
   return invoke<void>('open_release_page')
+}
+
+/** Whether the seasonal theme may show (it still only appears in its own dates). On unless turned off. */
+export async function loadSeasonalTheme(): Promise<boolean> {
+  const store = await getStore()
+  const saved = await store.get<unknown>(THEME_KEY)
+  return saved !== false
+}
+
+export async function saveSeasonalTheme(on: boolean): Promise<void> {
+  const store = await getStore()
+  await store.set(THEME_KEY, on)
+  await store.save()
 }

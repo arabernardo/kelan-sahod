@@ -7,6 +7,7 @@ const props = defineProps<{
   layout: LayoutMode
   language: Language
   feedbackError?: boolean
+  themeOn: boolean
   updateStatus: UpdateStatus
   /** Latest version found on GitHub (set when a newer one exists), without the "v" */
   updateVersion: string | null
@@ -15,6 +16,7 @@ const emit = defineEmits<{
   layout: [mode: LayoutMode]
   language: [language: Language]
   feedback: []
+  theme: [on: boolean]
   checkUpdate: []
   download: []
   back: []
@@ -90,6 +92,19 @@ const updateLine = computed(() => {
         </label>
       </fieldset>
     </div>
+
+    <section class="feedback" aria-labelledby="theme-title">
+      <h2 id="theme-title" class="feedback__title">{{ copy.settings.themeTitle }}</h2>
+      <p class="feedback__text">{{ copy.settings.themeHint }}</p>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          :checked="themeOn"
+          @change="emit('theme', ($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ copy.settings.themeToggle }}</span>
+      </label>
+    </section>
 
     <section class="feedback" aria-labelledby="feedback-title">
       <h2 id="feedback-title" class="feedback__title">{{ copy.settings.feedbackTitle }}</h2>

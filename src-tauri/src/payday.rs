@@ -5,6 +5,7 @@
 //! payday is the nearest PREVIOUS working day. Paydays never move forward.
 
 use crate::holidays::{HolidayStatus, Holidays, ListSource};
+use crate::season::{season_for, Season};
 use chrono::{Datelike, NaiveDate, Weekday};
 use serde::{Deserialize, Serialize};
 
@@ -89,6 +90,8 @@ pub struct PaydayInfo {
     pub holiday_list_source: ListSource,
     /// Every holiday in the current month (Asia/Manila), in date order.
     pub month_holidays: Vec<MonthHoliday>,
+    /// Festive theme for today (Dec 1 to Jan 6), or `None`. The app can still switch it off in Settings.
+    pub season: Option<Season>,
 }
 
 /// The "maybe outdated" hint shows when payday is this many days away or closer.
@@ -248,6 +251,7 @@ pub fn payday_info(
         holiday_list_updated: status.updated,
         holiday_list_source: status.source,
         month_holidays: month_holidays(today, holidays),
+        season: season_for(today, holidays),
     }
 }
 
@@ -624,6 +628,39 @@ mod tests {
     fn month_holidays_is_empty_for_a_month_without_holidays() {
         let h = hols(&[(2025, 12, 25, "Christmas Day")]);
         assert!(month_holidays(d(2025, 3, 10), &h).is_empty());
+    }
+
+    #[test]
+    fn payday_info_carries_the_festive_season_for_the_date() {
+        let h = hols(&[]);
+        let s = status(false, true);
+        assert_eq!(payday_info(d(2026, 12, 2), &TWICE, &h, &s).season, Some(Season::Christmas));
+        assert_eq!(payday_info(d(2027, 1, 6), &TWICE, &h, &s).season, Some(Season::NewYear));
+        assert_eq!(payday_info(d(2027, 1, 7), &TWICE, &h, &s).season, None);
+        assert_eq!(payday_info(d(2026, 6, 10), &TWICE, &h, &s).season, None);
+
+        let json = serde_json::to_value(payday_info(d(2026, 12, 2), &TWICE, &h, &s)).unwrap();
+        assert_eq!(json["season"], "christmas");
+    }
+
+    #[test]
+    fn payday_info_reads_chinese_new_year_from_the_holiday_list() {
+        let h = hols(&[(2027, 2, 6, "Chinese New Year")]);
+        let s = status(false, true);
+        assert_eq!(payday_info(d(2027, 2, 5), &TWICE, &h, &s).season, Some(Season::ChineseNewYear));
+        assert_eq!(payday_info(d(2027, 2, 6), &TWICE, &h, &s).season, Some(Season::ChineseNewYear));
+        assert_eq!(payday_info(d(2027, 2, 13), &TWICE, &h, &s).season, Some(Season::Valentines));
+        let json = serde_json::to_value(payday_info(d(2027, 2, 6), &TWICE, &h, &s)).unwrap();
+        assert_eq!(json["season"], "chineseNewYear");
+    }
+
+    #[test]
+    fn payday_info_internals_stay_the_same_during_the_season() {
+        // The theme must never change the payday math.
+        let h = hols(&[]);
+        let s = status(false, true);
+        let december = payday_info(d(2026, 12, 2), &TWICE, &h, &s);
+        assert_eq!(december.days_left, 13); // Dec 15 (Tuesday)
     }
 
     #[test]

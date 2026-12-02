@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import HomeScreen from './components/HomeScreen.vue'
 import SettingsScreen from './components/SettingsScreen.vue'
 import SetupScreen from './components/SetupScreen.vue'
+import Snow from './components/Snow.vue'
 import {
   applyLayout,
   checkForUpdate,
   getPaydayInfo,
   loadLanguage,
+  loadSeasonalTheme,
   loadLayout,
   loadSchedule,
   openFeedbackForm,
   openReleasePage,
   refreshHolidays,
+  saveSeasonalTheme,
   saveLanguage,
   saveLayout,
   saveSchedule,
@@ -27,6 +30,37 @@ const schedule = ref<Schedule | null>(null)
 const info = ref<PaydayInfo | null>(null)
 const layout = ref<LayoutMode>('full')
 const feedbackError = ref(false)
+
+// Seasonal theme: Rust says which one applies today (`info.season`); the user can switch it off.
+const themeOn = ref(true)
+const season = computed(() => (themeOn.value ? (info.value?.season ?? null) : null))
+
+async function initTheme() {
+  try {
+    themeOn.value = await loadSeasonalTheme()
+  } catch (err) {
+    console.error(err)
+  }
+}
+
+async function onThemeChange(on: boolean) {
+  themeOn.value = on
+  try {
+    await saveSeasonalTheme(on)
+  } catch (err) {
+    console.error(err)
+  }
+}
+
+// The theme colors are CSS variables under [data-theme='<season>'] on the page root.
+watch(
+  season,
+  (current) => {
+    if (current) document.documentElement.dataset.theme = current
+    else delete document.documentElement.dataset.theme
+  },
+  { immediate: true },
+)
 
 // Update check: the newest version found on GitHub (null = none), what Settings shows,
 // and whether the home banner was closed for this session.
@@ -148,7 +182,7 @@ function onSettingsBack() {
 
 async function init() {
   screen.value = 'loading'
-  await Promise.all([initLayout(), initLanguage()])
+  await Promise.all([initLayout(), initLanguage(), initTheme()])
   try {
     const saved = await loadSchedule()
     if (!saved) {
@@ -226,6 +260,8 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="shell" :class="`shell--${layout}`">
+    <Snow v-if="season" :key="season" :season="season" />
+
     <p v-if="screen === 'loading'" class="status" role="status">{{ copy.loading }}</p>
 
     <SetupScreen
@@ -240,6 +276,7 @@ onBeforeUnmount(() => {
       :info="info"
       :compact="layout === 'compact'"
       :update-version="updateDismissed ? null : updateVersion"
+      :season="season"
       @edit="screen = 'setup'"
       @settings="screen = 'settings'"
       @download="onDownload"
@@ -251,11 +288,13 @@ onBeforeUnmount(() => {
       :layout="layout"
       :language="language"
       :feedback-error="feedbackError"
+      :theme-on="themeOn"
       :update-status="updateStatus"
       :update-version="updateVersion"
       @layout="onLayoutChange"
       @language="onLanguageChange"
       @feedback="onFeedback"
+      @theme="onThemeChange"
       @check-update="onCheckUpdate"
       @download="onDownload"
       @back="onSettingsBack"

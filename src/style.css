@@ -657,6 +657,135 @@ body {
   cursor: default;
 }
 
+/* ---------- festive theme (Dec 1 to Jan 6; Rust decides, Settings can switch it off) ---------- */
+
+:root[data-theme='christmas'],
+:root[data-theme='newYear'] {
+  --bg: #f2ebe3;
+  --surface: #fbf6f0;
+  --line: #dac9bb;
+  --hero: #a3202b;
+  --on-hero: #fff6ee;
+  --on-hero-muted: #ffd9d2;
+  --flake: #6d9fc4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='christmas'],
+  :root[data-theme='newYear'] {
+    --bg: #0d1712;
+    --surface: #16251c;
+    --line: #2d4437;
+    --hero: #8f1b27;
+    --flake: #ffffff;
+  }
+}
+
+/* Chinese New Year: red and gold */
+:root[data-theme='chineseNewYear'] {
+  --bg: #f7ecd9;
+  --surface: #fcf5e8;
+  --line: #e2cfa8;
+  --accent: #8a5a00;
+  --on-accent: #fff6e0;
+  --hero: #b4151b;
+  --on-hero: #ffe9a8;
+  --on-hero-muted: #ffd0a0;
+  --flake: #d9a52b;
+}
+
+/* Valentine's: pink and rose */
+:root[data-theme='valentines'] {
+  --bg: #f8e8ee;
+  --surface: #fdf3f6;
+  --line: #e8c8d4;
+  --accent: #b0124f;
+  --on-accent: #fff0f5;
+  --hero: #c2185b;
+  --on-hero: #fff0f5;
+  --on-hero-muted: #ffe6ee;
+  --flake: #e0457b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='chineseNewYear'] {
+    --bg: #1a0c0c;
+    --surface: #2a1414;
+    --line: #4a2a22;
+    --accent: #f0bc3c;
+    --on-accent: #2a1700;
+    --hero: #9c1218;
+    --flake: #f0bc3c;
+  }
+
+  :root[data-theme='valentines'] {
+    --bg: #1a0d13;
+    --surface: #2a1520;
+    --line: #4a2838;
+    --accent: #ff8fb5;
+    --on-accent: #2a0a15;
+    --hero: #a5124a;
+    --flake: #ff9fc0;
+  }
+}
+
+.greeting {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snow__flake {
+  position: absolute;
+  top: -24px;
+  color: var(--flake, #fff);
+  line-height: 1;
+  user-select: none;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--drift), 55vh, 0) rotate(180deg);
+  }
+  to {
+    transform: translate3d(calc(var(--drift) * -1), 110vh, 0) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
 /* "New version available" banner at the top of the home side column */
 .update {
   display: flex;

@@ -267,6 +267,7 @@ describe('screen copy', () => {
       expect(about.appLine('0.1.2')).toBe('Kelan Sahod v0.1.2')
       expect(about.madeBy(about.author)).toContain(about.author)
       expect(about.author.length).toBeGreaterThan(0)
+      expect(about.author).toBe('Arianna Maouna Bernardo (ariannamaounab@gmail.com)')
     }
     expect(copies.en.about.madeBy('Ara')).toBe('Made by Ara')
     expect(copies.tl.about.madeBy('Ara')).toBe('Gawa ni Ara')
@@ -300,6 +301,42 @@ describe('screen copy', () => {
     }
     expect(copies.en.home.updateBanner('0.1.4')).toBe('New version available: v0.1.4')
     expect(copies.tl.home.updateBanner('0.1.4')).toBe('May bagong version: v0.1.4')
+  })
+
+  it('has festive messages, greetings and Settings strings in both languages', () => {
+    for (const lang of LANGUAGES) {
+      for (const season of ['christmas', 'newYear', 'chineseNewYear', 'valentines'] as const) {
+        const set = copies[lang].festive[season]
+        expect(set.today.length).toBeGreaterThan(0)
+        expect(set.other.length).toBeGreaterThan(1)
+        // every "other" message tells the days left; "today" messages never do
+        for (const text of set.other) expect(text).toContain('{n}')
+        for (const text of set.today) expect(text).not.toContain('{n}')
+        expect(copies[lang].home.greeting[season].length).toBeGreaterThan(0)
+      }
+      const { settings } = copies[lang]
+      expect(settings.themeTitle.length).toBeGreaterThan(0)
+      expect(settings.themeHint.length).toBeGreaterThan(0)
+      expect(settings.themeToggle.length).toBeGreaterThan(0)
+    }
+    expect(copies.en.home.greeting.christmas).toBe('Merry Christmas!')
+    expect(copies.tl.home.greeting.newYear).toBe('Manigong Bagong Taon!')
+    expect(copies.en.home.greeting.chineseNewYear).toBe('Gong Xi Fa Cai!')
+    expect(copies.tl.home.greeting.valentines).toBe('Happy Hearts Day!')
+  })
+
+  it('uses festive messages only for payday and 2+ days, never "1 days"', () => {
+    for (const lang of LANGUAGES) {
+      const festive = copies[lang].festive.christmas
+      const first = () => 0
+      expect(pickMessage(0, first, lang, 'christmas')).toBe(festive.today[0])
+      expect(pickMessage(5, first, lang, 'christmas')).toBe(festive.other[0].replace('{n}', '5'))
+      // tomorrow keeps the normal message
+      expect(pickMessage(1, first, lang, 'christmas')).toBe(copies[lang].messages.tomorrow[0])
+      // no season = the normal messages, exactly as before
+      expect(pickMessage(5, first, lang, null)).toBe(pickMessage(5, first, lang))
+      expect(pickMessage(5, first, lang, null)).not.toContain('{n}')
+    }
   })
 
   it('has labels for both layout modes in both languages', () => {

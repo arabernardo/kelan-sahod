@@ -244,6 +244,12 @@ impl Holidays {
         self.by_date.get(&date).map(String::as_str)
     }
 
+    /// True when `date` is a holiday with exactly this name (ignoring case and edge spaces).
+    pub fn is_named(&self, date: NaiveDate, name: &str) -> bool {
+        self.name_on(date)
+            .is_some_and(|found| found.trim().eq_ignore_ascii_case(name.trim()))
+    }
+
     /// All holidays in the given month, in date order.
     pub fn in_month(&self, year: i32, month: u32) -> Vec<(NaiveDate, &str)> {
         let mut found: Vec<(NaiveDate, &str)> = self

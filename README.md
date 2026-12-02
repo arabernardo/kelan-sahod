@@ -2,7 +2,7 @@
 
 **Version 0.1.4**
 
-**Author:** Arianna Maouna Bernardo
+**Author:** Arianna Maouna Bernardo (ariannamaounab@gmail.com)
 
 *Kelan* = when, *sahod* = salary. A small offline desktop app that counts the days until your next payday, in Taglish.
 
@@ -84,6 +84,21 @@ KELAN_SAHOD_TODAY=2026-11-27 npm run tauri dev
 
 A PowerShell command pasted into CMD (or the other way around) fails, and so does `set ...` in Git Bash. In VS Code, check the shell name at the top right of the terminal panel.
 
+**Handy test dates** (use with `npm run tauri:dev -- --date=...`):
+
+| Date | What you should see |
+|---|---|
+| `2026-12-02` | Christmas theme (snow, red hero, "Maligayang Pasko!") |
+| `2027-01-03` | New Year greeting (same look as Christmas) |
+| `2027-01-06` / `2027-01-07` | Last day of the Christmas look / default green again |
+| `2027-02-05` and `2027-02-06` | Chinese New Year theme (needs the `Chinese New Year` entry for 2027 in `holidays.json`) |
+| `2027-02-13` and `2027-02-14` | Valentine's theme |
+| `2027-02-08` | No theme (default green) |
+| a payday date from the home screen | Payday screen: confetti, no "0", no date subtitle |
+| the day before a payday | "1 day" message |
+
+Each theme can be hidden in Settings > Theme. The date must be a real `YYYY-MM-DD`, and none of this works in the installed `.exe`.
+
 - A date that isn't a real `YYYY-MM-DD` date is rejected by `--date` and ignored by the variable (with a message in the terminal).
 - It only exists in **debug builds**. It is compiled out of `npm run tauri build`, so an installed app always uses the real date in Asia/Manila.
 - A variable you set yourself stays on for the whole terminal session. Clear it with PowerShell `Remove-Item Env:KELAN_SAHOD_TODAY`, CMD `set KELAN_SAHOD_TODAY=`, or open a new terminal. `--date` only affects that one run.
@@ -114,6 +129,17 @@ Open **Settings** from the home screen.
 The choice applies immediately, is saved in `settings.json` with your schedule, and is restored on the next launch (the window is sized before it is shown, so it never flashes at the wrong size). Window sizes live in `src-tauri/src/layout.rs`.
 
 **Language: Tagalog or English.** Tagalog (default) is Filipino with a conyo / Taglish tone; English is plain and friendly. The whole app switches immediately, including the countdown messages, the "naka-advance" note, weekday names and the screen reader text. The choice is saved with your other settings. Month names are written the same way in both languages ("Dec 14"), and holiday names are shown as listed in the data.
+
+**Seasonal themes.** On special dates the app changes its colors, shows a greeting, drops a few falling decorations, and uses festive countdown messages on payday and when 2 or more days are left (the 1-day message stays normal). Everywhere else it keeps the default green look. Rust decides the theme from today's date (`src-tauri/src/season.rs`, pure and tested) and sends it as `info.season`; the frontend never does date math. Only ONE theme applies per day, in this priority order:
+
+| Theme | When | Look |
+|---|---|---|
+| Valentine's | Feb 13 to 14 | pink and rose, falling hearts, "Happy Hearts Day!" |
+| Chinese New Year | the eve and the day, read from the `Chinese New Year` entry in `holidays.json` (the date moves every year) | red and gold, falling sparkles, "Gong Xi Fa Cai!" |
+| Christmas | Dec 1 to 31 | red and green, snow, "Maligayang Pasko!" / "Merry Christmas!" |
+| New Year | Jan 1 to 6 (until Three Kings) | same look as Christmas, "Manigong Bagong Taon!" / "Happy New Year!" |
+
+If Chinese New Year and Valentine's fall on the same day (for example 2029), Valentine's wins. If `holidays.json` has no `Chinese New Year` entry for a year, that year simply has no Chinese New Year theme, so keep that entry up to date (the name must match exactly, ignoring capital letters). Settings > Theme has one show/hide option for whatever theme is active (saved on this computer), so it keeps working when more themes are added. Decorations are hidden for people who prefer reduced motion. To preview a theme any time: `npm run tauri:dev -- --date=2027-02-06` (Chinese New Year, if listed), `--date=2027-02-14` (Valentine's), `--date=2026-12-24` (Christmas) or `--date=2027-01-03` (New Year). To change the last Christmas-theme day in January, edit `LAST_JANUARY_DAY` in `season.rs`.
 
 **Update check.** At launch, then at most once a day, the app asks GitHub for the latest published release (`https://api.github.com/repos/arabernardo/kelan-sahod/releases/latest`). If its tag (like `v0.1.4`) is newer than the running version, a banner appears on the home screen with a **Download** button that opens the releases page in your browser. Settings > Updates has a **Check for updates** button that shows checking, up to date, new version, or couldn't check. Nothing is installed automatically and nothing about you is sent. Drafts and pre-releases are ignored, offline or failing silently does nothing, and the comparison is numeric (0.1.10 is newer than 0.1.9). The version logic is the pure module `update.rs` (tested); the network call is in `remote.rs`. **You must publish a GitHub Release for each version**, tagged `vX.Y.Z` to match the app version.
 
@@ -174,6 +200,9 @@ The nominal payday is the date from the schedule (a day of 29-31 means the last 
 The next payday is found by adjusting every candidate first (previous month, this month, next two months) and picking the earliest **actual** date that is today or later.
 
 ## Changelog
+
+### 0.1.4
+- **Seasonal themes**: Christmas (Dec 1 to 31), New Year (Jan 1 to 6), Chinese New Year (eve and day, from `holidays.json`) and Valentine's (Feb 13 to 14), each with its own colors, greeting, falling decorations and messages, plus a Settings show/hide option. New pure module `season.rs` with tests; `Holidays::is_named` added.
 
 ### 0.1.3
 - **Update check.** A "New version available" banner on the home screen and a **Check for updates** button in Settings (both languages), based on GitHub's latest release. New pure module `update.rs` with tests. `HOLIDAYS_URL` now points at `arabernardo/kelan-sahod`.

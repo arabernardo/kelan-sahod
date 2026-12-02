@@ -3,6 +3,9 @@ mod holidays;
 mod layout;
 mod payday;
 
+// Pure: which festive theme (Christmas / New Year) applies on a date.
+mod season;
+
 // Pure: compares the running version with a GitHub release (no network inside).
 mod update;
 

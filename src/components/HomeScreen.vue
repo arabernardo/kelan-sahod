@@ -2,13 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import Confetti from './Confetti.vue'
 import { adjustmentNote, copy, formatShortDate, language, monthName, pickMessage, weekdayName } from '../copy'
-import type { PaydayInfo } from '../types'
+import type { PaydayInfo, Season } from '../types'
 
 const props = defineProps<{
   info: PaydayInfo
   compact?: boolean
   /** A newer version exists on GitHub (without the "v"); null hides the banner */
   updateVersion?: string | null
+  /** Festive theme in effect (already off when the user switched it off in Settings) */
+  season?: Season | null
 }>()
 defineEmits<{ edit: []; settings: []; download: []; dismissUpdate: [] }>()
 
@@ -16,9 +18,9 @@ defineEmits<{ edit: []; settings: []; download: []; dismissUpdate: [] }>()
 // so the text doesn't flicker on every background refresh.
 const message = ref('')
 watch(
-  () => [props.info.daysLeft, language.value] as const,
-  ([days]) => {
-    message.value = pickMessage(days)
+  () => [props.info.daysLeft, language.value, props.season ?? null] as const,
+  ([days, , season]) => {
+    message.value = pickMessage(days, Math.random, language.value, season)
   },
   { immediate: true },
 )
@@ -52,6 +54,8 @@ const month = computed(() => monthName(props.info.today))
       <p class="sr-only" aria-live="polite" aria-atomic="true">
         {{ copy.home.announce(info.daysLeft, dateLine) }}
       </p>
+
+      <p v-if="season" class="greeting">{{ copy.home.greeting[season] }}</p>
 
       <div class="hero" :class="{ 'hero--payday': isPayday }">
         <!-- On payday there is nothing to count, so no "0": just the celebration heading. -->

@@ -9,7 +9,7 @@
 // add it to `copies`, and add a choice for it in SettingsScreen.vue.
 
 import { ref } from 'vue'
-import type { AdjustReason, Language, Schedule } from './types'
+import type { AdjustReason, Language, Schedule, Season } from './types'
 
 /** The language shown right now. Settings changes it; the choice is saved by the app. */
 export const language = ref<Language>('tl')
@@ -18,7 +18,10 @@ export function setLanguage(next: Language): void {
   language.value = next
 }
 
-const AUTHOR = 'Arianna Maouna Bernardo' // also in package.json, src-tauri/Cargo.toml and tauri.conf.json
+// Shown in Settings > About as "Name (email)". package.json and Cargo.toml use the "Name <email>" form.
+const AUTHOR = 'Arianna Maouna Bernardo (ariannamaounab@gmail.com)'
+
+export type SeasonMessages = { today: string[]; other: string[] }
 
 export type Bucket = 'today' | 'tomorrow' | 'fewDays' | 'week' | 'twoWeeks' | 'long'
 
@@ -86,6 +89,56 @@ const tl = {
     ],
   } as Record<Bucket, string[]>,
 
+  // Festive messages (Dec 1 to Jan 6). `today` is for payday itself; `other` is for 2+ days left
+  // (the normal 1-day "tomorrow" message is kept). `{n}` is the number of days left.
+  festive: {
+    christmas: {
+      today: [
+        'SAHOD NA at Pasko pa, bes! 🎄 Pang-Noche Buena na ’to, pero budget pa rin ha.',
+        'Payday today, sis! 🎅 Merry Christmas to us, literal.',
+      ],
+      other: [
+        '{n} days pa til sahod, bes. Pasko mode on, pero wag muna gastusin lahat sa Noche Buena. 🎄',
+        '{n} days na lang bago sahod, sis. Ipon muna para sa regalo, hindi lang para sa Shopee. 🎁',
+        '{n} days to go, bes. Konting tiis, malapit na ang Noche Buena budget. 🎅',
+        '{n} days pa, diba. Christmas lights muna ang tingin, wallet wag muna. ⭐',
+      ],
+    },
+    newYear: {
+      today: [
+        'SAHOD NA sa bagong taon, bes! 🎆 Magandang simula ’to, literal.',
+        'Payday today, sis! 🎉 Bagong taon, bagong ipon, ha.',
+      ],
+      other: [
+        '{n} days til sahod, bes. Bagong taon, bagong budget, diba? 🎆',
+        '{n} days na lang. Resolution muna: mag-ipon talaga this year. 🥳',
+        'Happy New Year pa rin, sis! {n} days na lang bago sahod. 🎉',
+      ],
+    },
+    chineseNewYear: {
+      today: [
+        'SAHOD NA at Chinese New Year pa, bes! 🧧 Gong Xi Fa Cai, literal.',
+        'Payday today, sis! 🏮 Swerte ’to, pero budget pa rin ha.',
+      ],
+      other: [
+        '{n} days til sahod, bes. Lucky vibes muna, wag muna gastusin lahat. 🧧',
+        '{n} days na lang bago sahod, sis. Gong Xi Fa Cai, pero ipon pa rin! 🐉',
+        '{n} days to go, bes. Swerte-swerte muna, tapos budget. 🏮',
+      ],
+    },
+    valentines: {
+      today: [
+        'SAHOD NA today, bes! 💝 Happy Hearts Day, mag-treat ka pero budget pa rin.',
+        'Payday today, sis! 🌹 Love yourself muna, literal.',
+      ],
+      other: [
+        '{n} days til sahod, bes. Date muna sa budget, diba? 💘',
+        '{n} days na lang. Wag muna mag-impulse buy ng flowers, sis. 🌹',
+        '{n} days to go. Love yourself, ipon-ipon din. 💝',
+      ],
+    },
+  } as Record<Season, SeasonMessages>,
+
   weekdays: ['Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado', 'Linggo'],
 
   // Adjustment note ("Naka-advance ang sahod mo kasi ...")
@@ -134,6 +187,12 @@ const tl = {
     pastLabel: 'tapos na',
     editSchedule: 'Palitan ang sahod schedule',
     settings: 'Settings',
+    greeting: {
+      christmas: 'Maligayang Pasko!',
+      newYear: 'Manigong Bagong Taon!',
+      chineseNewYear: 'Gong Xi Fa Cai!',
+      valentines: 'Happy Hearts Day!',
+    } as Record<Season, string>,
     updateBanner: (version: string) => `May bagong version: v${version}`,
     updateDownload: 'I-download',
     updateDismiss: 'Isara',
@@ -155,6 +214,9 @@ const tl = {
     feedbackText: 'May napansin o may idea? Sagutan ang maikling form (mga 2 minuto). Walang kailangang email o sign-in.',
     feedbackButton: 'Magbigay ng feedback',
     feedbackError: 'Hindi mabuksan ang browser. Subukan ulit.',
+    themeTitle: 'Theme',
+    themeHint: 'Pang-season na kulay, snow at messages kapag may special theme ang app.',
+    themeToggle: 'Ipakita ang kasalukuyang theme',
     updatesTitle: 'Updates',
     updatesButton: 'Tingnan kung may update',
     updatesChecking: 'Chine-check…',
@@ -220,6 +282,54 @@ const en: Copy = {
     ],
   },
 
+  festive: {
+    christmas: {
+      today: [
+        'PAYDAY and it’s Christmas! 🎄 Plan the Noche Buena budget, then enjoy.',
+        'Payday today! 🎅 Merry Christmas to us.',
+      ],
+      other: [
+        '{n} days until payday. Christmas mode on, but don’t spend it all on Noche Buena yet. 🎄',
+        '{n} days to go. Save a little for the gifts, not just the shopping cart. 🎁',
+        '{n} days until payday. Hang in there, the Noche Buena budget is almost here. 🎅',
+        '{n} days left. Enjoy the Christmas lights, keep the wallet closed for now. ⭐',
+      ],
+    },
+    newYear: {
+      today: [
+        'PAYDAY in the new year! 🎆 A good start.',
+        'Payday today! 🎉 New year, new savings.',
+      ],
+      other: [
+        '{n} days until payday. New year, new budget! 🎆',
+        '{n} days to go. Resolution time: actually save this year. 🥳',
+        'Happy New Year! Payday is {n} days away. 🎉',
+      ],
+    },
+    chineseNewYear: {
+      today: [
+        'PAYDAY and it’s Chinese New Year! 🧧 Gong Xi Fa Cai.',
+        'Payday today! 🏮 Lucky day, but the budget still applies.',
+      ],
+      other: [
+        '{n} days until payday. Lucky vibes, but keep the budget. 🧧',
+        '{n} days to go. Gong Xi Fa Cai, and save a little too! 🐉',
+        '{n} days until payday. Good fortune is on the way. 🏮',
+      ],
+    },
+    valentines: {
+      today: [
+        'PAYDAY on Hearts Day! 💝 Treat yourself, keep the budget.',
+        'Payday today! 🌹 Love yourself first, literally.',
+      ],
+      other: [
+        '{n} days until payday. Fall in love with your budget first. 💘',
+        '{n} days to go. Hold off on the impulse flowers for now. 🌹',
+        '{n} days until payday. Self-love includes saving. 💝',
+      ],
+    },
+  },
+
   weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
 
   and: 'and',
@@ -269,6 +379,12 @@ const en: Copy = {
     pastLabel: 'already passed',
     editSchedule: 'Change pay schedule',
     settings: 'Settings',
+    greeting: {
+      christmas: 'Merry Christmas!',
+      newYear: 'Happy New Year!',
+      chineseNewYear: 'Gong Xi Fa Cai!',
+      valentines: 'Happy Hearts Day!',
+    },
     updateBanner: (version: string) => `New version available: v${version}`,
     updateDownload: 'Download',
     updateDismiss: 'Dismiss',
@@ -290,6 +406,9 @@ const en: Copy = {
     feedbackText: 'Found a problem or have an idea? Fill in a short form (about 2 minutes). No email or sign-in needed.',
     feedbackButton: 'Send feedback',
     feedbackError: 'Couldn’t open your browser. Please try again.',
+    themeTitle: 'Theme',
+    themeHint: 'Seasonal colors, snow and messages whenever the app has a special theme.',
+    themeToggle: 'Show the current theme',
     updatesTitle: 'Updates',
     updatesButton: 'Check for updates',
     updatesChecking: 'Checking…',
@@ -346,9 +465,14 @@ export function pickMessage(
   daysLeft: number,
   rng: () => number = Math.random,
   lang: Language = language.value,
+  season: Season | null = null,
 ): string {
   const n = Math.max(0, Math.floor(daysLeft))
-  const variants = copies[lang].messages[bucketFor(n)]
+  // Festive messages cover payday (0) and 2+ days; "tomorrow" keeps its normal message
+  // so the text never says "1 days".
+  const festive = season ? copies[lang].festive[season] : null
+  const variants =
+    festive && n === 0 ? festive.today : festive && n >= 2 ? festive.other : copies[lang].messages[bucketFor(n)]
   const index = Math.min(variants.length - 1, Math.floor(rng() * variants.length))
   return fillDays(variants[index], n)
 }

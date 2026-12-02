@@ -20,6 +20,9 @@ export type UpdateCheck = {
 /** What the Settings "Updates" section shows */
 export type UpdateStatus = 'idle' | 'checking' | 'upToDate' | 'available' | 'failed'
 
+/** Seasonal theme decided by Rust (the rules and their priority are in src-tauri/src/season.rs) */
+export type Season = 'christmas' | 'newYear' | 'chineseNewYear' | 'valentines'
+
 /** Window layout: a small countdown-only window, or the full two-column landscape window */
 export type LayoutMode = 'compact' | 'full'
 
@@ -64,4 +67,6 @@ export type PaydayInfo = {
   holidayListSource: 'embedded' | 'remote'
   /** Every holiday in the current month, in date order */
   monthHolidays: MonthHoliday[]
+  /** The seasonal theme for today, or null (default look). Settings can still switch it off. */
+  season: Season | null
 }
