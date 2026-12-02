@@ -9,6 +9,8 @@ const props = defineProps<{
   feedbackError?: boolean
   themeOn: boolean
   updateStatus: UpdateStatus
+  /** Download progress 0-100 while installing, or null when unknown */
+  updatePercent?: number | null
   /** Latest version found on GitHub (set when a newer one exists), without the "v" */
   updateVersion: string | null
 }>()
@@ -18,6 +20,7 @@ const emit = defineEmits<{
   feedback: []
   theme: [on: boolean]
   checkUpdate: []
+  install: []
   download: []
   back: []
 }>()
@@ -36,7 +39,12 @@ const languageOptions = computed<{ id: Language; label: string; hint: string }[]
 const version = __APP_VERSION__
 
 // One short line under the button; a newer version found earlier (launch check) always wins.
+const installing = computed(() => props.updateStatus === 'installing')
+const installFailed = computed(() => props.updateStatus === 'installFailed')
+
 const updateLine = computed(() => {
+  if (props.updateVersion && installing.value) return copy.settings.updatesProgress(props.updateVersion, props.updatePercent ?? null)
+  if (props.updateVersion && installFailed.value) return copy.settings.updatesInstallFailed
   if (props.updateVersion) return copy.settings.updatesAvailable(props.updateVersion)
   if (props.updateStatus === 'checking') return copy.settings.updatesChecking
   if (props.updateStatus === 'upToDate') return copy.settings.updatesUpToDate(version)
@@ -117,16 +125,30 @@ const updateLine = computed(() => {
 
     <section class="feedback" aria-labelledby="updates-title">
       <h2 id="updates-title" class="feedback__title">{{ copy.settings.updatesTitle }}</h2>
-      <p v-if="updateLine" class="feedback__text" :class="{ 'feedback__error': updateStatus === 'failed' && !updateVersion }" role="status">
+      <p
+        v-if="updateLine"
+        class="feedback__text"
+        :class="{ feedback__error: (updateStatus === 'failed' && !updateVersion) || installFailed }"
+        role="status"
+      >
         {{ updateLine }}
       </p>
       <button
-        v-if="updateVersion"
+        v-if="updateVersion && installFailed"
         type="button"
         class="btn btn--primary feedback__button"
         @click="emit('download')"
       >
-        {{ copy.settings.updatesDownload }}
+        {{ copy.settings.updatesManual }}
+      </button>
+      <button
+        v-else-if="updateVersion"
+        type="button"
+        class="btn btn--primary feedback__button"
+        :disabled="installing"
+        @click="emit('install')"
+      >
+        {{ installing ? copy.settings.updatesInstalling : copy.settings.updatesInstall }}
       </button>
       <button
         v-else

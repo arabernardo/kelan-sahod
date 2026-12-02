@@ -1,6 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
 import { load, type Store } from '@tauri-apps/plugin-store'
-import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateCheck } from './types'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check, type Update } from '@tauri-apps/plugin-updater'
+import type { Language, LayoutMode, PaydayInfo, Schedule } from './types'
+
+export type { Update }
 
 const SCHEDULE_KEY = 'schedule'
 const LAYOUT_KEY = 'layout'
@@ -96,12 +100,35 @@ export function openFeedbackForm(): Promise<void> {
   return invoke<void>('open_feedback_form')
 }
 
-/** Asks GitHub (through Rust) whether a newer release exists. Rejects when offline or unreadable. */
-export function checkForUpdate(): Promise<UpdateCheck> {
-  return invoke<UpdateCheck>('check_for_update')
+/**
+ * Asks the update server (latest.json on GitHub, see tauri.conf.json) whether a newer signed
+ * version exists. Resolves null when up to date; rejects when offline or not configured yet.
+ */
+export function checkForUpdate(): Promise<Update | null> {
+  return check()
 }
 
-/** Opens the GitHub releases page in the default browser. The address lives in Rust (remote.rs). */
+/**
+ * Downloads and installs the update, then restarts the app. `onProgress` gets 0-100, or null
+ * when the download size is unknown. On Windows the installer closes the app itself, so the
+ * promise may never resolve: that is normal.
+ */
+export async function installUpdate(update: Update, onProgress: (percent: number | null) => void): Promise<void> {
+  let total = 0
+  let received = 0
+  onProgress(null)
+  await update.downloadAndInstall((event) => {
+    if (event.event === 'Started') {
+      total = event.data.contentLength ?? 0
+    } else if (event.event === 'Progress') {
+      received += event.data.chunkLength
+      onProgress(total > 0 ? Math.min(100, Math.round((received / total) * 100)) : null)
+    }
+  })
+  await relaunch()
+}
+
+/** Opens the GitHub releases page in the default browser (manual-download fallback). Address lives in Rust. */
 export function openReleasePage(): Promise<void> {
   return invoke<void>('open_release_page')
 }

@@ -288,19 +288,26 @@ describe('screen copy', () => {
   it('has the update banner and Settings update strings in both languages', () => {
     for (const lang of LANGUAGES) {
       const { home, settings } = copies[lang]
-      expect(home.updateBanner('0.1.4')).toContain('v0.1.4')
-      expect(home.updateDownload.length).toBeGreaterThan(0)
-      expect(home.updateDismiss.length).toBeGreaterThan(0)
+      expect(home.updateBanner('0.1.6')).toContain('v0.1.6')
+      expect(home.updateProgress('0.1.6', null)).toContain('v0.1.6')
+      expect(home.updateProgress('0.1.6', 42)).toContain('42%')
+      expect(home.updateProgress('0.1.6', null)).not.toContain('%')
+      for (const text of [home.updateInstall, home.updateInstalling, home.updateInstallFailed, home.updateManual, home.updateDismiss]) {
+        expect(text.length).toBeGreaterThan(0)
+      }
       expect(settings.updatesTitle.length).toBeGreaterThan(0)
       expect(settings.updatesButton.length).toBeGreaterThan(0)
       expect(settings.updatesChecking.length).toBeGreaterThan(0)
-      expect(settings.updatesUpToDate('0.1.3')).toContain('v0.1.3')
-      expect(settings.updatesAvailable('0.1.4')).toContain('v0.1.4')
-      expect(settings.updatesDownload.length).toBeGreaterThan(0)
-      expect(settings.updatesFailed.length).toBeGreaterThan(0)
+      expect(settings.updatesUpToDate('0.1.5')).toContain('v0.1.5')
+      expect(settings.updatesAvailable('0.1.6')).toContain('v0.1.6')
+      expect(settings.updatesProgress('0.1.6', 7)).toContain('7%')
+      for (const text of [settings.updatesInstall, settings.updatesInstalling, settings.updatesInstallFailed, settings.updatesManual, settings.updatesFailed]) {
+        expect(text.length).toBeGreaterThan(0)
+      }
     }
-    expect(copies.en.home.updateBanner('0.1.4')).toBe('New version available: v0.1.4')
-    expect(copies.tl.home.updateBanner('0.1.4')).toBe('May bagong version: v0.1.4')
+    expect(copies.en.home.updateBanner('0.1.6')).toBe('New version available: v0.1.6')
+    expect(copies.tl.home.updateBanner('0.1.6')).toBe('May bagong version: v0.1.6')
+    expect(copies.en.home.updateInstall).toBe('Install and restart')
   })
 
   it('has festive messages, greetings and Settings strings in both languages', () => {

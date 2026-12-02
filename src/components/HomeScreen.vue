@@ -2,17 +2,20 @@
 import { computed, ref, watch } from 'vue'
 import Confetti from './Confetti.vue'
 import { adjustmentNote, copy, formatShortDate, language, monthName, pickMessage, weekdayName } from '../copy'
-import type { PaydayInfo, Season } from '../types'
+import type { PaydayInfo, Season, UpdateStatus } from '../types'
 
 const props = defineProps<{
   info: PaydayInfo
   compact?: boolean
   /** A newer version exists on GitHub (without the "v"); null hides the banner */
   updateVersion?: string | null
+  updateStatus?: UpdateStatus
+  /** Download progress 0-100 while installing, or null when unknown */
+  updatePercent?: number | null
   /** Festive theme in effect (already off when the user switched it off in Settings) */
   season?: Season | null
 }>()
-defineEmits<{ edit: []; settings: []; download: []; dismissUpdate: [] }>()
+defineEmits<{ edit: []; settings: []; install: []; download: []; dismissUpdate: [] }>()
 
 // Pick a new random message only when the number of days or the language changes,
 // so the text doesn't flicker on every background refresh.
@@ -42,6 +45,16 @@ const hasHints = computed(
     (!props.compact && !!props.info.holidayListUpdated),
 )
 const month = computed(() => monthName(props.info.today))
+
+// The update banner: found -> installing (with progress) -> or failed (manual download instead).
+const installing = computed(() => props.updateStatus === 'installing')
+const installFailed = computed(() => props.updateStatus === 'installFailed')
+const updateText = computed(() => {
+  const version = props.updateVersion ?? ''
+  if (installing.value) return copy.home.updateProgress(version, props.updatePercent ?? null)
+  if (installFailed.value) return copy.home.updateInstallFailed
+  return copy.home.updateBanner(version)
+})
 </script>
 
 <template>
@@ -76,12 +89,27 @@ const month = computed(() => monthName(props.info.today))
     <!-- Right column on wide windows: progress, holidays, settings -->
     <div class="home__side">
     <div v-if="updateVersion" class="update" role="status">
-      <p class="update__text">{{ copy.home.updateBanner(updateVersion) }}</p>
+      <p class="update__text">{{ updateText }}</p>
       <div class="update__actions">
-        <button type="button" class="btn btn--primary update__button" @click="$emit('download')">
-          {{ copy.home.updateDownload }}
+        <button v-if="installFailed" type="button" class="btn btn--primary update__button" @click="$emit('download')">
+          {{ copy.home.updateManual }}
         </button>
-        <button type="button" class="update__dismiss" :aria-label="copy.home.updateDismiss" @click="$emit('dismissUpdate')">
+        <button
+          v-else
+          type="button"
+          class="btn btn--primary update__button"
+          :disabled="installing"
+          @click="$emit('install')"
+        >
+          {{ installing ? copy.home.updateInstalling : copy.home.updateInstall }}
+        </button>
+        <button
+          v-if="!installing"
+          type="button"
+          class="update__dismiss"
+          :aria-label="copy.home.updateDismiss"
+          @click="$emit('dismissUpdate')"
+        >
           ×
         </button>
       </div>

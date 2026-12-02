@@ -9,16 +9,11 @@ export type Schedule = {
 /** App language: Tagalog (conyo) or English */
 export type Language = 'tl' | 'en'
 
-/** Answer of the update check (mirrors `UpdateCheck` in src-tauri/src/update.rs). */
-export type UpdateCheck = {
-  /** A newer release than the running app exists on GitHub */
-  available: boolean
-  /** Latest published version without the "v", e.g. "0.1.4" */
-  latestVersion: string | null
-}
-
-/** What the Settings "Updates" section shows */
-export type UpdateStatus = 'idle' | 'checking' | 'upToDate' | 'available' | 'failed'
+/**
+ * What the update UI shows. `installing` = downloading/installing a found update;
+ * `installFailed` = it could not be installed (the UI offers a manual download instead).
+ */
+export type UpdateStatus = 'idle' | 'checking' | 'upToDate' | 'available' | 'installing' | 'installFailed' | 'failed'
 
 /** Seasonal theme decided by Rust (the rules and their priority are in src-tauri/src/season.rs) */
 export type Season = 'christmas' | 'newYear' | 'chineseNewYear' | 'valentines'

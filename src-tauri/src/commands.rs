@@ -5,7 +5,6 @@ use crate::holidays::{self, HolidayStatus, Holidays, ListSource};
 use crate::layout::{self, LayoutMode};
 use crate::payday::{payday_info, PaydayInfo, Schedule};
 use crate::remote;
-use crate::update::UpdateCheck;
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use chrono_tz::Asia::Manila;
 use std::path::PathBuf;
@@ -142,17 +141,8 @@ pub fn open_feedback_form(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Asks GitHub whether a newer release exists. The frontend treats any error as
-/// "couldn't check" (and stays silent at launch), so offline use is unaffected.
-#[tauri::command]
-pub async fn check_for_update(app: AppHandle) -> Result<UpdateCheck, String> {
-    let current = app.package_info().version.to_string();
-    tauri::async_runtime::spawn_blocking(move || remote::check_for_update_configured(&current))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// Opens the GitHub releases page in the default browser (the "Download" button).
+/// Opens the GitHub releases page in the default browser. Used only as the fallback
+/// ("Download manually") when an in-app update could not be installed.
 /// Like the feedback form, the address is fixed in Rust (`remote::RELEASES_PAGE_URL`).
 #[tauri::command]
 pub fn open_release_page(app: AppHandle) -> Result<(), String> {
@@ -171,5 +161,48 @@ mod tests {
         assert!(FEEDBACK_URL.starts_with("https://docs.google.com/forms/d/e/"));
         assert!(FEEDBACK_URL.ends_with("/viewform"));
         assert!(!FEEDBACK_URL.contains(char::is_whitespace));
+    }
+
+    // ---- tauri.conf.json guards (checked at test time, so a bad release setup shows up early) ----
+
+    fn tauri_conf() -> serde_json::Value {
+        serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json is valid JSON")
+    }
+
+    #[test]
+    fn app_version_is_the_same_in_cargo_and_tauri_conf() {
+        // Forgetting one of the version files is easy; the installer name and updates depend on it.
+        assert_eq!(tauri_conf()["version"], env!("CARGO_PKG_VERSION"));
+    }
+
+    #[test]
+    fn updater_is_configured_for_the_github_releases_of_this_repository() {
+        let conf = tauri_conf();
+        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
+
+        let updater = &conf["plugins"]["updater"];
+        let endpoints = updater["endpoints"].as_array().expect("updater endpoints");
+        assert_eq!(endpoints.len(), 1);
+        let endpoint = endpoints[0].as_str().unwrap();
+        assert!(endpoint.starts_with("https://github.com/arabernardo/kelan-sahod/releases/latest/download/"));
+        assert!(endpoint.ends_with("/latest.json"));
+
+        // The key must exist as text; the real key is pasted in before the first release.
+        assert!(updater["pubkey"].as_str().is_some_and(|key| !key.trim().is_empty()));
+        assert_eq!(updater["windows"]["installMode"], "passive");
+    }
+
+    #[test]
+    fn the_window_may_use_the_updater_and_restart() {
+        let capabilities: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
+        let permissions: Vec<&str> = capabilities["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|p| p.as_str())
+            .collect();
+        assert!(permissions.contains(&"updater:default"));
+        assert!(permissions.contains(&"process:allow-restart"));
     }
 }

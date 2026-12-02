@@ -27,6 +27,13 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCNzQzMjA4MUE5OTA4Q0YKUldUUENKa2FDREowVzJDVi8rUEFtK2hVa1k4NnFOUUNNaXIvQWNiMkN4aXRSWEhJaHlkSi9qV1gK",
+      "endpoints": ["https://github.com/arabernardo/kelan-sahod/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
@@ -38,6 +45,7 @@
       "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
   }
 }

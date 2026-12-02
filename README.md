@@ -111,11 +111,81 @@ npm run tauri build
 
 The installer ends up in `src-tauri/target/release/bundle/`. The icon in `src-tauri/icons/` is a placeholder. To make your own, replace `src-tauri/icons/app-icon.png` (square, 1024x1024) and run `npm run tauri icon src-tauri/icons/app-icon.png`. That also generates the `.icns` file needed for macOS bundles.
 
+## Releasing a new version (in-app updates)
+
+### One-time setup: the update signing key
+
+Updates are signed so the app only installs files that really came from you. This is **not** the same as a Windows code-signing certificate.
+
+1. Create the key pair (PowerShell shown; it asks for an optional password):
+
+   ```powershell
+   npm run tauri signer generate -- -w "$env:USERPROFILE\.tauri\kelan-sahod.key"
+   ```
+
+   On macOS / Linux / Git Bash use `-w ~/.tauri/kelan-sahod.key`. This creates `kelan-sahod.key` (**private**, secret) and `kelan-sahod.key.pub` (**public**).
+2. Open `kelan-sahod.key.pub`, copy its whole text, and paste it as the value of `plugins.updater.pubkey` in `src-tauri/tauri.conf.json` (replace `PASTE_YOUR_UPDATER_PUBLIC_KEY_HERE`). It must be the text itself, not a file path.
+3. **Back up the private key and its password** somewhere safe (for example a password manager) and never commit it to GitHub. **If you lose it, installed apps can never update again** and users would have to reinstall by hand. Do not change the public key later for the same reason.
+
+### Every release
+
+1. **Bump the version** to the same number in `package.json`, `package-lock.json` (top, and under `packages` > `""`), `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`. The Rust tests fail if `Cargo.toml` and `tauri.conf.json` disagree.
+2. **Tell the build where your private key is** (in the same terminal; `.env` files do not work):
+
+   ```powershell
+   # Windows PowerShell
+   $env:TAURI_SIGNING_PRIVATE_KEY = "$env:USERPROFILE\.tauri\kelan-sahod.key"
+   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "your password"   # only if you set one
+   ```
+   ```bat
+   :: Windows CMD
+   set TAURI_SIGNING_PRIVATE_KEY=%USERPROFILE%\.tauri\kelan-sahod.key
+   set TAURI_SIGNING_PRIVATE_KEY_PASSWORD=your password
+   ```
+   ```bash
+   # macOS / Linux / Git Bash
+   export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/kelan-sahod.key"
+   export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="your password"
+   ```
+3. **Build:** `npm run tauri build`. Next to the installer it now creates a `.sig` signature file.
+4. **Create `latest.json`:** `npm run release:json -- --notes "What's new in this version"`. It reads the version and signature and writes `latest.json` into `src-tauri/target/release/bundle/nsis/`. It refuses to run if the public key is still the placeholder or the build was not signed.
+5. **Publish on GitHub:** Releases > Draft a new release, tag `vX.Y.Z` (same number as the version, with a `v`), title and notes (use the template below), then upload **two files**: the installer `Kelan Sahod_X.Y.Z_x64-setup.exe` and `latest.json`. Leave "pre-release" and "draft" off, and publish. Every release must include `latest.json`, because apps read the one from the newest release.
+6. **Check it:** on a computer with the previous version, open Settings > Updates > Check for updates, then Install and restart.
+
+The very first version with in-app updates (0.1.5) has to be installed by hand once; after that, updates install from inside the app. Installed 0.1.3 or 0.1.4 apps only know how to open the releases page, so they offer a plain **Download**.
+
+### Release notes template (includes the Windows warning note)
+
+Paste this into the GitHub release description:
+
+```markdown
+## What's new
+- (your changes here)
+
+## Installing
+Windows may show a blue "Windows protected your PC" screen, because Kelan Sahod is a small independent app and its installer is not signed with a paid Microsoft certificate. It is safe to continue:
+1. Click **More info**.
+2. Click **Run anyway**.
+
+## Pag-install (Tagalog)
+Maaaring lumabas ang asul na "Windows protected your PC" kasi maliit at independent na app ang Kelan Sahod at wala itong bayad na Microsoft certificate. Ligtas ituloy:
+1. I-click ang **More info**.
+2. I-click ang **Run anyway**.
+
+Updating from inside the app (Settings > Updates) does not show this screen again.
+```
+
+## For users: installing and the Windows warning
+
+When you run the installer, Windows may show **"Windows protected your PC"** (Microsoft Defender SmartScreen) with "Publisher: Unknown publisher". This happens to any small app whose installer is not signed with a paid certificate; it does not mean something is wrong. To continue, click **More info**, then **Run anyway**. After that, new versions install from inside the app (Settings > Updates, or the banner on the home screen) and the app restarts by itself.
+
+*Para sa users:* kapag nag-install, maaaring lumabas ang **"Windows protected your PC"**. Normal ito sa maliliit na app na walang bayad na certificate. I-click ang **More info**, tapos **Run anyway**. Pagkatapos nito, ang mga susunod na version ay mai-install na mismo sa loob ng app (Settings > Updates).
+
 ## Test
 
 ```bash
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust: payday and holiday logic (fixed dates, no real clock)
-npm test                                          # Vitest: copy helper
+npm test                                          # Vitest: copy helper and the release script helpers
 npm run typecheck                                 # vue-tsc
 ```
 
@@ -141,7 +211,7 @@ The choice applies immediately, is saved in `settings.json` with your schedule, 
 
 If Chinese New Year and Valentine's fall on the same day (for example 2029), Valentine's wins. If `holidays.json` has no `Chinese New Year` entry for a year, that year simply has no Chinese New Year theme, so keep that entry up to date (the name must match exactly, ignoring capital letters). Settings > Theme has one show/hide option for whatever theme is active (saved on this computer), so it keeps working when more themes are added. Decorations are hidden for people who prefer reduced motion. To preview a theme any time: `npm run tauri:dev -- --date=2027-02-06` (Chinese New Year, if listed), `--date=2027-02-14` (Valentine's), `--date=2026-12-24` (Christmas) or `--date=2027-01-03` (New Year). To change the last Christmas-theme day in January, edit `LAST_JANUARY_DAY` in `season.rs`.
 
-**Update check.** At launch, then at most once a day, the app asks GitHub for the latest published release (`https://api.github.com/repos/arabernardo/kelan-sahod/releases/latest`). If its tag (like `v0.1.4`) is newer than the running version, a banner appears on the home screen with a **Download** button that opens the releases page in your browser. Settings > Updates has a **Check for updates** button that shows checking, up to date, new version, or couldn't check. Nothing is installed automatically and nothing about you is sent. Drafts and pre-releases are ignored, offline or failing silently does nothing, and the comparison is numeric (0.1.10 is newer than 0.1.9). The version logic is the pure module `update.rs` (tested); the network call is in `remote.rs`. **You must publish a GitHub Release for each version**, tagged `vX.Y.Z` to match the app version.
+**In-app updates.** At launch, then at most once a day, the app asks GitHub whether a newer **signed** version exists (it reads `latest.json` from your latest release). If there is one, a banner appears on the home screen with **Install and restart**: the app downloads the installer, verifies its signature against the public key built into the app, installs it, and restarts. Settings > Updates has a **Check for updates** button that shows checking, up to date, new version, downloading (with a percentage), or couldn't check. If an install fails, the banner offers **Download manually** (opens the GitHub releases page). Offline or failing checks are silent at launch. Nothing about you is sent. This is the official Tauri updater plugin; the setup and release steps are in "Releasing a new version" below.
 
 **Feedback.** The **Send feedback** button in Settings opens the feedback form (a Google Form) in your default browser. The app itself sends nothing: the form is an ordinary web page, and it asks for no sign-in or email. The address is a single constant, `FEEDBACK_URL` in `src-tauri/src/commands.rs`; it is fixed in Rust so the app can only ever open that one link. If the browser can't be opened, a short message appears under the button.
 
@@ -200,6 +270,10 @@ The nominal payday is the date from the schedule (a day of 29-31 means the last 
 The next payday is found by adjusting every candidate first (previous month, this month, next two months) and picking the earliest **actual** date that is today or later.
 
 ## Changelog
+
+### 0.1.5
+- **In-app updates (Tauri updater).** The banner and the Settings button now say **Install and restart**: the app downloads the signed update from your GitHub release, verifies it, installs it and restarts, with a progress percentage and a **Download manually** fallback if something fails. This replaces the earlier "open the download page" check (the pure `update.rs` module is gone). New: `scripts/make-latest-json.mjs` (`npm run release:json`) to create `latest.json`, plus tests for it. Config guards in the Rust tests (same version in `Cargo.toml` and `tauri.conf.json`, updater endpoint, permissions). New dependencies: `tauri-plugin-updater`, `tauri-plugin-process` (Rust) and `@tauri-apps/plugin-updater`, `@tauri-apps/plugin-process` (npm). Needs the one-time signing key setup; see "Releasing a new version".
+- README: how to release, a release-notes template, and a note for users about the Windows "protected your PC" screen.
 
 ### 0.1.4
 - **Seasonal themes**: Christmas (Dec 1 to 31), New Year (Jan 1 to 6), Chinese New Year (eve and day, from `holidays.json`) and Valentine's (Feb 13 to 14), each with its own colors, greeting, falling decorations and messages, plus a Settings show/hide option. New pure module `season.rs` with tests; `Holidays::is_named` added.

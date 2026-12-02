@@ -3,13 +3,11 @@ mod holidays;
 mod layout;
 mod payday;
 
-// Pure: which festive theme (Christmas / New Year) applies on a date.
+// Pure: which seasonal theme (if any) applies on a date.
 mod season;
 
-// Pure: compares the running version with a GitHub release (no network inside).
-mod update;
-
-// The only module that touches the network (optional holiday sync and update check).
+// The only module of ours that touches the network (optional holiday sync). In-app updates
+// are handled by the official Tauri updater plugin (see tauri.conf.json > plugins > updater).
 mod remote;
 
 // Thin Tauri command layer.
@@ -22,15 +20,20 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         // Opens links in the default browser (feedback form and release page, both fixed in Rust).
         .plugin(tauri_plugin_opener::init())
+        // Restarts the app after an update is installed.
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             commands::get_payday_info,
             commands::refresh_holidays,
             commands::set_layout_mode,
             commands::open_feedback_form,
-            commands::check_for_update,
             commands::open_release_page
         ])
         .setup(|app| {
+            // In-app updates (signed; checked against the public key in tauri.conf.json).
+            #[cfg(desktop)]
+            app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+
             // The window starts hidden (see tauri.conf.json). Size it for the saved layout
             // first, then show it, so a compact window never flashes at full size.
             // Any problem reading the settings simply means the Full layout.

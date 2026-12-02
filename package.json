@@ -11,11 +11,14 @@
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "tauri": "tauri",
-    "tauri:dev": "node scripts/dev.mjs"
+    "tauri:dev": "node scripts/dev.mjs",
+    "release:json": "node scripts/make-latest-json.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-store": "^2",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "vue": "^3.5.0"
   },
   "devDependencies": {

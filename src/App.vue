@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import HomeScreen from './components/HomeScreen.vue'
 import SettingsScreen from './components/SettingsScreen.vue'
 import SetupScreen from './components/SetupScreen.vue'
@@ -8,6 +8,7 @@ import {
   applyLayout,
   checkForUpdate,
   getPaydayInfo,
+  installUpdate,
   loadLanguage,
   loadSeasonalTheme,
   loadLayout,
@@ -21,6 +22,7 @@ import {
   saveSchedule,
 } from './api'
 import { copy, language, setLanguage } from './copy'
+import type { Update } from './api'
 import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateStatus } from './types'
 
 type Screen = 'loading' | 'setup' | 'home' | 'settings' | 'error'
@@ -62,10 +64,13 @@ watch(
   { immediate: true },
 )
 
-// Update check: the newest version found on GitHub (null = none), what Settings shows,
-// and whether the home banner was closed for this session.
-const updateVersion = ref<string | null>(null)
+// In-app updates (Tauri updater): the update found on GitHub (null = none), what the screens
+// show, the download progress, and whether the home banner was closed for this session.
+// `shallowRef`: the Update object is a handle owned by the plugin, so Vue must not wrap it.
+const pendingUpdate = shallowRef<Update | null>(null)
+const updateVersion = computed(() => pendingUpdate.value?.version ?? null)
 const updateStatus = ref<UpdateStatus>('idle')
+const updatePercent = ref<number | null>(null)
 const updateDismissed = ref(false)
 
 // Load the saved layout and make sure the window matches it. Rust already sized the window
@@ -128,10 +133,10 @@ let lastUpdateCheck = 0
 
 async function checkUpdateQuietly() {
   if (Date.now() - lastUpdateCheck < UPDATE_EVERY_MS) return
+  if (updateStatus.value === 'installing') return
   lastUpdateCheck = Date.now()
   try {
-    const result = await checkForUpdate()
-    updateVersion.value = result.available ? result.latestVersion : null
+    pendingUpdate.value = await checkForUpdate()
   } catch (err) {
     lastUpdateCheck = Date.now() - (UPDATE_EVERY_MS - UPDATE_RETRY_MS)
     console.debug('Update check skipped:', err)
@@ -140,17 +145,33 @@ async function checkUpdateQuietly() {
 
 // The Settings button: always checks now and shows the result.
 async function onCheckUpdate() {
-  if (updateStatus.value === 'checking') return
+  if (updateStatus.value === 'checking' || updateStatus.value === 'installing') return
   updateStatus.value = 'checking'
   try {
-    const result = await checkForUpdate()
+    pendingUpdate.value = await checkForUpdate()
     lastUpdateCheck = Date.now()
-    updateVersion.value = result.available ? result.latestVersion : null
     updateDismissed.value = false
-    updateStatus.value = result.available ? 'available' : 'upToDate'
+    updateStatus.value = pendingUpdate.value ? 'available' : 'upToDate'
   } catch (err) {
     console.error(err)
     updateStatus.value = 'failed'
+  }
+}
+
+// "Install and restart": download, verify the signature, install, relaunch.
+// If anything fails, the screens offer the GitHub page for a manual download instead.
+async function onInstall() {
+  const update = pendingUpdate.value
+  if (!update || updateStatus.value === 'installing') return
+  updateStatus.value = 'installing'
+  updatePercent.value = null
+  try {
+    await installUpdate(update, (percent) => {
+      updatePercent.value = percent
+    })
+  } catch (err) {
+    console.error(err)
+    updateStatus.value = 'installFailed'
   }
 }
 
@@ -176,7 +197,7 @@ watch(
 
 function onSettingsBack() {
   feedbackError.value = false
-  if (updateStatus.value !== 'checking') updateStatus.value = 'idle'
+  if (updateStatus.value === 'upToDate' || updateStatus.value === 'failed') updateStatus.value = 'idle'
   screen.value = schedule.value && info.value ? 'home' : 'setup'
 }
 
@@ -276,9 +297,12 @@ onBeforeUnmount(() => {
       :info="info"
       :compact="layout === 'compact'"
       :update-version="updateDismissed ? null : updateVersion"
+      :update-status="updateStatus"
+      :update-percent="updatePercent"
       :season="season"
       @edit="screen = 'setup'"
       @settings="screen = 'settings'"
+      @install="onInstall"
       @download="onDownload"
       @dismiss-update="updateDismissed = true"
     />
@@ -290,12 +314,14 @@ onBeforeUnmount(() => {
       :feedback-error="feedbackError"
       :theme-on="themeOn"
       :update-status="updateStatus"
+      :update-percent="updatePercent"
       :update-version="updateVersion"
       @layout="onLayoutChange"
       @language="onLanguageChange"
       @feedback="onFeedback"
       @theme="onThemeChange"
       @check-update="onCheckUpdate"
+      @install="onInstall"
       @download="onDownload"
       @back="onSettingsBack"
     />
