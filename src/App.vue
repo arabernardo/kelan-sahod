@@ -5,17 +5,20 @@ import SettingsScreen from './components/SettingsScreen.vue'
 import SetupScreen from './components/SetupScreen.vue'
 import {
   applyLayout,
+  checkForUpdate,
   getPaydayInfo,
   loadLanguage,
   loadLayout,
   loadSchedule,
+  openFeedbackForm,
+  openReleasePage,
   refreshHolidays,
   saveLanguage,
   saveLayout,
   saveSchedule,
 } from './api'
 import { copy, language, setLanguage } from './copy'
-import type { Language, LayoutMode, PaydayInfo, Schedule } from './types'
+import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateStatus } from './types'
 
 type Screen = 'loading' | 'setup' | 'home' | 'settings' | 'error'
 
@@ -23,6 +26,13 @@ const screen = ref<Screen>('loading')
 const schedule = ref<Schedule | null>(null)
 const info = ref<PaydayInfo | null>(null)
 const layout = ref<LayoutMode>('full')
+const feedbackError = ref(false)
+
+// Update check: the newest version found on GitHub (null = none), what Settings shows,
+// and whether the home banner was closed for this session.
+const updateVersion = ref<string | null>(null)
+const updateStatus = ref<UpdateStatus>('idle')
+const updateDismissed = ref(false)
 
 // Load the saved layout and make sure the window matches it. Rust already sized the window
 // at startup; this is the safety net. A failure here just means the full layout.
@@ -65,6 +75,62 @@ async function onLanguageChange(next: Language) {
   }
 }
 
+// Open the feedback form in the browser; show a short message if that fails.
+async function onFeedback() {
+  feedbackError.value = false
+  try {
+    await openFeedbackForm()
+  } catch (err) {
+    console.error(err)
+    feedbackError.value = true
+  }
+}
+
+// Quiet check at launch, then at most once a day. Failing is fine: nothing is shown.
+// After a failure (offline), the next try is allowed after an hour instead of a day.
+const UPDATE_EVERY_MS = 24 * 60 * 60 * 1000
+const UPDATE_RETRY_MS = 60 * 60 * 1000
+let lastUpdateCheck = 0
+
+async function checkUpdateQuietly() {
+  if (Date.now() - lastUpdateCheck < UPDATE_EVERY_MS) return
+  lastUpdateCheck = Date.now()
+  try {
+    const result = await checkForUpdate()
+    updateVersion.value = result.available ? result.latestVersion : null
+  } catch (err) {
+    lastUpdateCheck = Date.now() - (UPDATE_EVERY_MS - UPDATE_RETRY_MS)
+    console.debug('Update check skipped:', err)
+  }
+}
+
+// The Settings button: always checks now and shows the result.
+async function onCheckUpdate() {
+  if (updateStatus.value === 'checking') return
+  updateStatus.value = 'checking'
+  try {
+    const result = await checkForUpdate()
+    lastUpdateCheck = Date.now()
+    updateVersion.value = result.available ? result.latestVersion : null
+    updateDismissed.value = false
+    updateStatus.value = result.available ? 'available' : 'upToDate'
+  } catch (err) {
+    console.error(err)
+    updateStatus.value = 'failed'
+  }
+}
+
+// Open the releases page in the browser; reuse the same short error as the feedback button.
+async function onDownload() {
+  feedbackError.value = false
+  try {
+    await openReleasePage()
+  } catch (err) {
+    console.error(err)
+    feedbackError.value = true
+  }
+}
+
 // Tell the page (and screen readers) which language the text is in.
 watch(
   language,
@@ -75,6 +141,8 @@ watch(
 )
 
 function onSettingsBack() {
+  feedbackError.value = false
+  if (updateStatus.value !== 'checking') updateStatus.value = 'idle'
   screen.value = schedule.value && info.value ? 'home' : 'setup'
 }
 
@@ -91,6 +159,7 @@ async function init() {
     info.value = await getPaydayInfo(saved)
     screen.value = 'home'
     void syncHolidays()
+    void checkUpdateQuietly()
   } catch (err) {
     console.error(err)
     screen.value = 'error'
@@ -123,6 +192,7 @@ async function refresh() {
     console.error(err)
   }
   void syncHolidays()
+  void checkUpdateQuietly()
 }
 
 // Quietly fetch the latest holiday list (at launch, then at most every 6 hours).
@@ -169,16 +239,25 @@ onBeforeUnmount(() => {
       v-else-if="screen === 'home' && info"
       :info="info"
       :compact="layout === 'compact'"
+      :update-version="updateDismissed ? null : updateVersion"
       @edit="screen = 'setup'"
       @settings="screen = 'settings'"
+      @download="onDownload"
+      @dismiss-update="updateDismissed = true"
     />
 
     <SettingsScreen
       v-else-if="screen === 'settings'"
       :layout="layout"
       :language="language"
+      :feedback-error="feedbackError"
+      :update-status="updateStatus"
+      :update-version="updateVersion"
       @layout="onLayoutChange"
       @language="onLanguageChange"
+      @feedback="onFeedback"
+      @check-update="onCheckUpdate"
+      @download="onDownload"
       @back="onSettingsBack"
     />
 

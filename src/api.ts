@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { load, type Store } from '@tauri-apps/plugin-store'
-import type { Language, LayoutMode, PaydayInfo, Schedule } from './types'
+import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateCheck } from './types'
 
 const SCHEDULE_KEY = 'schedule'
 const LAYOUT_KEY = 'layout'
@@ -88,4 +88,19 @@ export async function saveLanguage(language: Language): Promise<void> {
   const store = await getStore()
   await store.set(LANGUAGE_KEY, language)
   await store.save()
+}
+
+/** Opens the feedback form in the default browser. The address lives in Rust (commands.rs). */
+export function openFeedbackForm(): Promise<void> {
+  return invoke<void>('open_feedback_form')
+}
+
+/** Asks GitHub (through Rust) whether a newer release exists. Rejects when offline or unreadable. */
+export function checkForUpdate(): Promise<UpdateCheck> {
+  return invoke<UpdateCheck>('check_for_update')
+}
+
+/** Opens the GitHub releases page in the default browser. The address lives in Rust (remote.rs). */
+export function openReleasePage(): Promise<void> {
+  return invoke<void>('open_release_page')
 }

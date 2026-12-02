@@ -1,6 +1,6 @@
 # Kelan Sahod
 
-**Version 0.1.2**
+**Version 0.1.3**
 
 **Author:** Arianna Maouna Bernardo
 
@@ -115,6 +115,10 @@ The choice applies immediately, is saved in `settings.json` with your schedule, 
 
 **Language: Tagalog or English.** Tagalog (default) is Filipino with a conyo / Taglish tone; English is plain and friendly. The whole app switches immediately, including the countdown messages, the "naka-advance" note, weekday names and the screen reader text. The choice is saved with your other settings. Month names are written the same way in both languages ("Dec 14"), and holiday names are shown as listed in the data.
 
+**Update check.** At launch, then at most once a day, the app asks GitHub for the latest published release (`https://api.github.com/repos/arabernardo/kelan-sahod/releases/latest`). If its tag (like `v0.1.4`) is newer than the running version, a banner appears on the home screen with a **Download** button that opens the releases page in your browser. Settings > Updates has a **Check for updates** button that shows checking, up to date, new version, or couldn't check. Nothing is installed automatically and nothing about you is sent. Drafts and pre-releases are ignored, offline or failing silently does nothing, and the comparison is numeric (0.1.10 is newer than 0.1.9). The version logic is the pure module `update.rs` (tested); the network call is in `remote.rs`. **You must publish a GitHub Release for each version**, tagged `vX.Y.Z` to match the app version.
+
+**Feedback.** The **Send feedback** button in Settings opens the feedback form (a Google Form) in your default browser. The app itself sends nothing: the form is an ordinary web page, and it asks for no sign-in or email. The address is a single constant, `FEEDBACK_URL` in `src-tauri/src/commands.rs`; it is fixed in Rust so the app can only ever open that one link. If the browser can't be opened, a short message appears under the button.
+
 **About** (in Settings) shows the version and the author. To change the author name: `src/copy.ts` (shown in the app), `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (publisher and copyright).
 
 ## Change the copy
@@ -149,7 +153,7 @@ Some holidays are proclaimed only a week or so ahead, which is faster than any a
 - Order of use: valid cached download, then the list built into the app. Offline, broken JSON, or a 404 simply means the app keeps using what it has, silently.
 - The home screen shows "Holiday list as of {date}".
 
-**One-time setup:** push this project to GitHub, then set `HOLIDAYS_URL` in `src-tauri/src/remote.rs` to the raw URL of `src-tauri/data/holidays.json` (replace `OWNER/REPO`, and the branch if it is not `main`). Until you do, sync is skipped and the app is fully offline.
+**One-time setup:** push this project to GitHub, then check `HOLIDAYS_URL` in `src-tauri/src/remote.rs` (set to `arabernardo/kelan-sahod` on branch `main`; change `main` if your default branch differs). If the URL still contains `OWNER/REPO`, sync is skipped and the app is fully offline.
 
 **When a holiday is proclaimed:**
 
@@ -171,7 +175,9 @@ The next payday is found by adjusting every candidate first (previous month, thi
 
 ## Changelog
 
-### Unreleased
+### 0.1.3
+- **Update check.** A "New version available" banner on the home screen and a **Check for updates** button in Settings (both languages), based on GitHub's latest release. New pure module `update.rs` with tests. `HOLIDAYS_URL` now points at `arabernardo/kelan-sahod`.
+- **Feedback button** in Settings (both languages). It opens the feedback Google Form in the default browser. New dependency: `tauri-plugin-opener` (Rust; no new npm packages and no new capability permissions).
 - **Payday screen:** on payday the home screen no longer shows the number 0; it shows "Sahod na!" / "Payday!" instead (confetti and the message stay), and the date line under it is hidden.
 - **Test date for development:** `npm run tauri:dev -- --date=YYYY-MM-DD` (or the `KELAN_SAHOD_TODAY` variable) makes the dev app pretend it is that day, for example to see the payday screen. Debug builds only; see "Test a specific date".
 - **Language switch: Tagalog / English** in Settings. All strings live in `src/copy.ts` in both languages; the choice applies immediately and is remembered.

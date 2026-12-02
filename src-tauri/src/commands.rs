@@ -5,6 +5,7 @@ use crate::holidays::{self, HolidayStatus, Holidays, ListSource};
 use crate::layout::{self, LayoutMode};
 use crate::payday::{payday_info, PaydayInfo, Schedule};
 use crate::remote;
+use crate::update::UpdateCheck;
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use chrono_tz::Asia::Manila;
 use std::path::PathBuf;
@@ -124,4 +125,51 @@ pub fn set_layout_mode(app: AppHandle, mode: LayoutMode) -> Result<(), String> {
         .get_webview_window("main")
         .ok_or_else(|| "main window not found".to_string())?;
     apply_layout(&window, mode).map_err(|e| e.to_string())
+}
+
+/// The feedback form (Google Forms). To change it, edit this one line.
+const FEEDBACK_URL: &str =
+    "https://docs.google.com/forms/d/e/1FAIpQLSc-5TsLVlsRdxvEEJ9pXt7R2MU6n6JQtPVvpBa4hLJtuX84UA/viewform";
+
+/// Opens the feedback form in the user's default browser (Settings > Feedback).
+/// The address is fixed here in Rust, so the webview can never ask to open any other link,
+/// and no extra permission is needed in capabilities/default.json.
+#[tauri::command]
+pub fn open_feedback_form(app: AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(FEEDBACK_URL, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+/// Asks GitHub whether a newer release exists. The frontend treats any error as
+/// "couldn't check" (and stays silent at launch), so offline use is unaffected.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle) -> Result<UpdateCheck, String> {
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || remote::check_for_update_configured(&current))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Opens the GitHub releases page in the default browser (the "Download" button).
+/// Like the feedback form, the address is fixed in Rust (`remote::RELEASES_PAGE_URL`).
+#[tauri::command]
+pub fn open_release_page(app: AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(remote::RELEASES_PAGE_URL, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn feedback_url_is_a_google_form_over_https() {
+        assert!(FEEDBACK_URL.starts_with("https://docs.google.com/forms/d/e/"));
+        assert!(FEEDBACK_URL.ends_with("/viewform"));
+        assert!(!FEEDBACK_URL.contains(char::is_whitespace));
+    }
 }

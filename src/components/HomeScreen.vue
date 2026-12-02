@@ -4,8 +4,13 @@ import Confetti from './Confetti.vue'
 import { adjustmentNote, copy, formatShortDate, language, monthName, pickMessage, weekdayName } from '../copy'
 import type { PaydayInfo } from '../types'
 
-const props = defineProps<{ info: PaydayInfo; compact?: boolean }>()
-defineEmits<{ edit: []; settings: [] }>()
+const props = defineProps<{
+  info: PaydayInfo
+  compact?: boolean
+  /** A newer version exists on GitHub (without the "v"); null hides the banner */
+  updateVersion?: string | null
+}>()
+defineEmits<{ edit: []; settings: []; download: []; dismissUpdate: [] }>()
 
 // Pick a new random message only when the number of days or the language changes,
 // so the text doesn't flicker on every background refresh.
@@ -66,6 +71,18 @@ const month = computed(() => monthName(props.info.today))
 
     <!-- Right column on wide windows: progress, holidays, settings -->
     <div class="home__side">
+    <div v-if="updateVersion" class="update" role="status">
+      <p class="update__text">{{ copy.home.updateBanner(updateVersion) }}</p>
+      <div class="update__actions">
+        <button type="button" class="btn btn--primary update__button" @click="$emit('download')">
+          {{ copy.home.updateDownload }}
+        </button>
+        <button type="button" class="update__dismiss" :aria-label="copy.home.updateDismiss" @click="$emit('dismissUpdate')">
+          ×
+        </button>
+      </div>
+    </div>
+
     <div class="progress-block">
       <div
         class="progress"

@@ -7,6 +7,7 @@
 //! Only the holiday file is downloaded. No user data is ever sent.
 
 use crate::holidays::{self, MovableFile};
+use crate::update::{self, UpdateCheck};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -16,11 +17,18 @@ use std::time::Duration;
 
 /// Raw URL of the SAME file that is embedded in the app (`src-tauri/data/holidays.json`).
 /// Edit that file on GitHub and bump its "updated" date; installed apps pick it up.
-/// TODO: replace OWNER/REPO (and the branch, if it is not `main`) with your repository.
+/// If your default branch is not `main`, change `main` below.
 pub const HOLIDAYS_URL: &str =
-    "https://raw.githubusercontent.com/arabernardo/kelan-sahod/refs/heads/main/src-tauri/data/holidays.json";
+    "https://raw.githubusercontent.com/arabernardo/kelan-sahod/main/src-tauri/data/holidays.json";
 
-const PLACEHOLDER: &str = "arabernardo/kelan-sahod";
+/// GitHub's "latest release" answer for the repository (drafts and pre-releases are never "latest").
+pub const LATEST_RELEASE_API_URL: &str =
+    "https://api.github.com/repos/arabernardo/kelan-sahod/releases/latest";
+
+/// The page the "Download" button opens. Fixed here, so the app never opens a link from the network.
+pub const RELEASES_PAGE_URL: &str = "https://github.com/arabernardo/kelan-sahod/releases/latest";
+
+const PLACEHOLDER: &str = "OWNER/REPO";
 const CACHE_FILE: &str = "holidays-cache.json";
 const MAX_BYTES: u64 = 256 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -52,8 +60,17 @@ pub fn check_url(url: &str) -> Result<bool, String> {
 
 /// Downloads the text at `url`: short timeout, hard size cap, no redirects to other schemes.
 pub fn fetch_text(url: &str) -> Result<String, String> {
+    fetch_text_with(url, &[])
+}
+
+/// Same as `fetch_text`, with extra request headers (GitHub's API wants Accept and User-Agent).
+fn fetch_text_with(url: &str, headers: &[(&str, &str)]) -> Result<String, String> {
     let agent = ureq::AgentBuilder::new().timeout(TIMEOUT).build();
-    let response = agent.get(url).call().map_err(|e| e.to_string())?;
+    let mut request = agent.get(url);
+    for (name, value) in headers {
+        request = request.set(name, value);
+    }
+    let response = request.call().map_err(|e| e.to_string())?;
 
     let mut body = String::new();
     response
@@ -119,6 +136,27 @@ pub fn sync_configured(dir: &Path, embedded: &MovableFile) -> Result<bool, Strin
     sync(dir, HOLIDAYS_URL, embedded)
 }
 
+/// Asks GitHub for the latest release at `url` and compares it with `current`.
+/// Sends nothing about the user: just a plain GET with the app name as User-Agent.
+pub fn check_for_update(url: &str, current: &str) -> Result<UpdateCheck, String> {
+    let raw = fetch_text_with(
+        url,
+        &[
+            ("Accept", "application/vnd.github+json"),
+            ("User-Agent", "kelan-sahod-update-check"),
+        ],
+    )?;
+    update::evaluate(current, &raw)
+}
+
+/// Update check against the configured repository (https only).
+pub fn check_for_update_configured(current: &str) -> Result<UpdateCheck, String> {
+    if !LATEST_RELEASE_API_URL.starts_with("https://") {
+        return Err("release URL must use https".into());
+    }
+    check_for_update(LATEST_RELEASE_API_URL, current)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,7 +206,8 @@ mod tests {
 
     #[test]
     fn check_url_guards() {
-        assert_eq!(check_url(HOLIDAYS_URL), Ok(false)); // placeholder not configured yet
+        assert_eq!(check_url(HOLIDAYS_URL), Ok(true)); // the real repository is configured
+        assert_eq!(check_url("https://raw.githubusercontent.com/OWNER/REPO/main/h.json"), Ok(false));
         assert_eq!(check_url("https://example.com/h.json"), Ok(true));
         assert!(check_url("http://example.com/h.json").is_err());
     }
@@ -263,5 +302,48 @@ mod tests {
         fs::write(dir.join(CACHE_FILE), "{ this is not valid").unwrap();
         assert!(load_cache(&dir).is_none());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn configured_github_urls_are_https_and_point_at_the_repository() {
+        for url in [HOLIDAYS_URL, LATEST_RELEASE_API_URL, RELEASES_PAGE_URL] {
+            assert!(url.starts_with("https://"), "{url}");
+            assert!(url.contains("arabernardo/kelan-sahod"), "{url}");
+            assert!(!url.contains(PLACEHOLDER), "{url}");
+        }
+    }
+
+    #[test]
+    fn update_check_finds_a_newer_release() {
+        let url = serve_once("200 OK", r#"{ "tag_name": "v0.1.4", "draft": false, "prerelease": false }"#);
+        let result = check_for_update(&url, "0.1.3").unwrap();
+        assert!(result.available);
+        assert_eq!(result.latest_version.as_deref(), Some("0.1.4"));
+    }
+
+    #[test]
+    fn update_check_says_up_to_date_for_the_same_version() {
+        let url = serve_once("200 OK", r#"{ "tag_name": "v0.1.3" }"#);
+        let result = check_for_update(&url, "0.1.3").unwrap();
+        assert!(!result.available);
+        assert_eq!(result.latest_version.as_deref(), Some("0.1.3"));
+    }
+
+    #[test]
+    fn update_check_errors_are_errors_not_panics() {
+        // GitHub answers 404 when the repository has no published release yet.
+        let url = serve_once("404 Not Found", r#"{ "message": "Not Found" }"#);
+        assert!(check_for_update(&url, "0.1.3").is_err());
+        // Garbage, and nothing listening at all.
+        let url = serve_once("200 OK", "<html>captive portal</html>");
+        assert!(check_for_update(&url, "0.1.3").is_err());
+        assert!(check_for_update("http://127.0.0.1:9/latest", "0.1.3").is_err());
+    }
+
+    #[test]
+    fn update_check_refuses_oversized_responses() {
+        let big = format!(r#"{{ "tag_name": "v0.1.4", "body": "{}" }}"#, "x".repeat((MAX_BYTES as usize) + 10));
+        let url = serve_once("200 OK", &big);
+        assert!(check_for_update(&url, "0.1.3").is_err());
     }
 }

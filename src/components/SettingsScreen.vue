@@ -1,10 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copy } from '../copy'
-import type { Language, LayoutMode } from '../types'
+import type { Language, LayoutMode, UpdateStatus } from '../types'
 
-defineProps<{ layout: LayoutMode; language: Language }>()
-const emit = defineEmits<{ layout: [mode: LayoutMode]; language: [language: Language]; back: [] }>()
+const props = defineProps<{
+  layout: LayoutMode
+  language: Language
+  feedbackError?: boolean
+  updateStatus: UpdateStatus
+  /** Latest version found on GitHub (set when a newer one exists), without the "v" */
+  updateVersion: string | null
+}>()
+const emit = defineEmits<{
+  layout: [mode: LayoutMode]
+  language: [language: Language]
+  feedback: []
+  checkUpdate: []
+  download: []
+  back: []
+}>()
 
 // Computed, so the labels switch language as soon as the language changes.
 const layoutOptions = computed<{ id: LayoutMode; label: string; hint: string }[]>(() => [
@@ -18,6 +32,15 @@ const languageOptions = computed<{ id: Language; label: string; hint: string }[]
 ])
 
 const version = __APP_VERSION__
+
+// One short line under the button; a newer version found earlier (launch check) always wins.
+const updateLine = computed(() => {
+  if (props.updateVersion) return copy.settings.updatesAvailable(props.updateVersion)
+  if (props.updateStatus === 'checking') return copy.settings.updatesChecking
+  if (props.updateStatus === 'upToDate') return copy.settings.updatesUpToDate(version)
+  if (props.updateStatus === 'failed') return copy.settings.updatesFailed
+  return ''
+})
 </script>
 
 <template>
@@ -67,6 +90,39 @@ const version = __APP_VERSION__
         </label>
       </fieldset>
     </div>
+
+    <section class="feedback" aria-labelledby="feedback-title">
+      <h2 id="feedback-title" class="feedback__title">{{ copy.settings.feedbackTitle }}</h2>
+      <p class="feedback__text">{{ copy.settings.feedbackText }}</p>
+      <button type="button" class="btn btn--quiet feedback__button" @click="emit('feedback')">
+        {{ copy.settings.feedbackButton }}
+      </button>
+      <p v-if="feedbackError" class="feedback__error" role="alert">{{ copy.settings.feedbackError }}</p>
+    </section>
+
+    <section class="feedback" aria-labelledby="updates-title">
+      <h2 id="updates-title" class="feedback__title">{{ copy.settings.updatesTitle }}</h2>
+      <p v-if="updateLine" class="feedback__text" :class="{ 'feedback__error': updateStatus === 'failed' && !updateVersion }" role="status">
+        {{ updateLine }}
+      </p>
+      <button
+        v-if="updateVersion"
+        type="button"
+        class="btn btn--primary feedback__button"
+        @click="emit('download')"
+      >
+        {{ copy.settings.updatesDownload }}
+      </button>
+      <button
+        v-else
+        type="button"
+        class="btn btn--quiet feedback__button"
+        :disabled="updateStatus === 'checking'"
+        @click="emit('checkUpdate')"
+      >
+        {{ copy.settings.updatesButton }}
+      </button>
+    </section>
 
     <section class="about" aria-labelledby="about-title">
       <h2 id="about-title" class="about__title">{{ copy.about.title }}</h2>
