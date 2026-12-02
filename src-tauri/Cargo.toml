@@ -1,6 +1,6 @@
 [package]
 name = "kelan-sahod"
-version = "0.1.3"
+version = "0.1.4"
 description = "Kelan Sahod: countdown to your next payday"
 authors = ["Arianna Maouna Bernardo <ariannamaounab@gmail.com>"]
 edition = "2021"
