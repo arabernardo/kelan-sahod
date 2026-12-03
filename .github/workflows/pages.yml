@@ -1,0 +1,72 @@
+# Builds the browser version of Kelan Sahod (Rust compiled to WebAssembly + the Vue app) and
+# publishes it to GitHub Pages. One-time setup: repo Settings > Pages > Source = "GitHub Actions".
+name: Deploy web app
+
+on:
+  push:
+    branches: [main]
+    # Only when something the web app is made of changes (this includes the holiday list).
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'web-wasm/**'
+      - 'src-tauri/src/**'
+      - 'src-tauri/data/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: web-wasm
+
+      - uses: jetli/wasm-pack-action@v0.4.0
+
+      - run: npm ci
+
+      # Never publish a broken build: the Rust logic and the app's tests must pass first.
+      - run: cargo test --manifest-path web-wasm/Cargo.toml
+      - run: npm test
+
+      - run: npm run build:web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

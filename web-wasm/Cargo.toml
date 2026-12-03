@@ -1,0 +1,25 @@
+[package]
+name = "kelan-sahod-web"
+version = "0.1.7"
+description = "Kelan Sahod for the browser: the same Rust payday logic, compiled to WebAssembly"
+authors = ["Arianna Maouna Bernardo"]
+edition = "2021"
+
+# Not part of the desktop app's build: this crate only re-uses its pure modules.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# No clock and no time zones here: the browser passes "today" in (see src/api.web.ts).
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+# Skip the optional wasm-opt download step so the build works on any machine.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Kelan Sahod",
-  "version": "0.1.0",
+  "version": "0.1.7",
   "identifier": "ph.kelansahod.app",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1430",
+    "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -14,27 +14,38 @@
       {
         "label": "main",
         "title": "Kelan Sahod",
-        "width": 420,
-        "height": 760,
-        "minWidth": 340,
-        "minHeight": 560,
+        "width": 960,
+        "height": 640,
+        "minWidth": 720,
+        "minHeight": 520,
         "resizable": true,
-        "center": true
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCNzQzMjA4MUE5OTA4Q0YKUldUUENKa2FDREowVzJDVi8rUEFtK2hVa1k4NnFOUUNNaXIvQWNiMkN4aXRSWEhJaHlkSi9qV1gK",
+      "endpoints": ["https://github.com/arabernardo/kelan-sahod/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Arianna Maouna Bernardo (ariannamaounab@gmail.com)",
+    "copyright": "Copyright (c) 2026 Arianna Maouna Bernardo",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true
   }
 }

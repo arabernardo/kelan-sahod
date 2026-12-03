@@ -1,7 +1,8 @@
 {
   "name": "kelan-sahod",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.7",
+  "author": "Arianna Maouna Bernardo (ariannamaounab@gmail.com)",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,11 +10,20 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "node scripts/dev.mjs",
+    "release:json": "node scripts/make-latest-json.mjs",
+    "wasm": "wasm-pack build web-wasm --target web --release --out-dir ../src/wasm --out-name kelan_sahod_web",
+    "dev:web": "npm run wasm && vite --mode web",
+    "build:web": "npm run wasm && vue-tsc --noEmit && vite build --mode web",
+    "preview:web": "vite preview --outDir dist-web"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-store": "^2",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "vue": "^3.5.0"
   },
   "devDependencies": {
