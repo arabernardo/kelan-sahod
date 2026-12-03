@@ -7,6 +7,7 @@ import Snow from './components/Snow.vue'
 import {
   applyLayout,
   checkForUpdate,
+  features,
   getPaydayInfo,
   installUpdate,
   loadLanguage,
@@ -211,6 +212,7 @@ const UPDATE_RETRY_MS = 60 * 60 * 1000
 let lastUpdateCheck = 0
 
 async function checkUpdateQuietly() {
+  if (!features.updates) return
   if (Date.now() - lastUpdateCheck < UPDATE_EVERY_MS) return
   if (updateStatus.value === 'installing') return
   lastUpdateCheck = Date.now()
@@ -403,6 +405,7 @@ onBeforeUnmount(() => {
       :theme-on="themeOn"
       :autostart-on="autostartOn"
       :startup-error="startupError"
+      :features="features"
       :update-status="updateStatus"
       :update-percent="updatePercent"
       :update-version="updateVersion"

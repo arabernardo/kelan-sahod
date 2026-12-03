@@ -21,6 +21,16 @@ export type Season = 'christmas' | 'newYear' | 'chineseNewYear' | 'valentines'
 /** Light/dark choice: follow the system, or always light, or always dark */
 export type Appearance = 'system' | 'light' | 'dark'
 
+/** What a build of the app can do (the web build has no window, tray or updater) */
+export type Features = {
+  /** Compact / Full window sizes */
+  layout: boolean
+  /** Launch on startup + system tray */
+  startup: boolean
+  /** In-app updates */
+  updates: boolean
+}
+
 /** Window layout: a small countdown-only window, or the full two-column landscape window */
 export type LayoutMode = 'compact' | 'full'
 

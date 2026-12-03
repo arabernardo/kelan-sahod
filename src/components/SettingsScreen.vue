@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copy } from '../copy'
-import type { Appearance, Language, LayoutMode, UpdateStatus } from '../types'
+import type { Appearance, Features, Language, LayoutMode, UpdateStatus } from '../types'
 
 const props = defineProps<{
   layout: LayoutMode
@@ -11,6 +11,8 @@ const props = defineProps<{
   themeOn: boolean
   autostartOn: boolean
   startupError?: boolean
+  /** What this build can do (the web build hides layout, startup and updates) */
+  features: Features
   updateStatus: UpdateStatus
   /** Download progress 0-100 while installing, or null when unknown */
   updatePercent?: number | null
@@ -69,7 +71,7 @@ const updateLine = computed(() => {
     <h1 class="settings__title">{{ copy.settings.title }}</h1>
 
     <div class="settings__groups">
-      <fieldset class="choices choices--side">
+      <fieldset v-if="features.layout" class="choices choices--side">
         <legend class="choices__legend">{{ copy.settings.layoutLegend }}</legend>
 
         <label
@@ -149,7 +151,7 @@ const updateLine = computed(() => {
       </label>
     </section>
 
-    <section class="feedback" aria-labelledby="startup-title">
+    <section v-if="features.startup" class="feedback" aria-labelledby="startup-title">
       <h2 id="startup-title" class="feedback__title">{{ copy.settings.startupTitle }}</h2>
       <p class="feedback__text">{{ copy.settings.startupHint }}</p>
       <label class="toggle">
@@ -172,7 +174,7 @@ const updateLine = computed(() => {
       <p v-if="feedbackError" class="feedback__error" role="alert">{{ copy.settings.feedbackError }}</p>
     </section>
 
-    <section class="feedback" aria-labelledby="updates-title">
+    <section v-if="features.updates" class="feedback" aria-labelledby="updates-title">
       <h2 id="updates-title" class="feedback__title">{{ copy.settings.updatesTitle }}</h2>
       <p
         v-if="updateLine"

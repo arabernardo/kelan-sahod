@@ -6,9 +6,13 @@ import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
 import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { parseAppearance, windowTheme } from './appearance'
-import type { Appearance, Language, LayoutMode, PaydayInfo, Schedule } from './types'
+import { isSchedule, parseLanguage, parseLayout, parseSeasonalTheme } from './validate'
+import type { Appearance, Features, Language, LayoutMode, PaydayInfo, Schedule } from './types'
 
 export type { Update }
+
+/** What this build can do. The desktop app has everything; the web build (api.web.ts) has less. */
+export const features: Features = { layout: true, startup: true, updates: true }
 
 const SCHEDULE_KEY = 'schedule'
 const LAYOUT_KEY = 'layout'
@@ -25,20 +29,6 @@ function getStore(): Promise<Store> {
     })
   }
   return storePromise
-}
-
-function isSchedule(value: unknown): value is Schedule {
-  if (typeof value !== 'object' || value === null) return false
-  const { firstDay, secondDay } = value as Record<string, unknown>
-  return (
-    Number.isInteger(firstDay) &&
-    Number.isInteger(secondDay) &&
-    (firstDay as number) >= 1 &&
-    (firstDay as number) <= 31 &&
-    (secondDay as number) >= 1 &&
-    (secondDay as number) <= 31 &&
-    firstDay !== secondDay
-  )
 }
 
 /** Returns the saved schedule, or null on first launch (or if the saved value is unusable). */
@@ -73,7 +63,7 @@ export async function refreshHolidays(): Promise<boolean> {
 export async function loadLayout(): Promise<LayoutMode> {
   const store = await getStore()
   const saved = await store.get<unknown>(LAYOUT_KEY)
-  return saved === 'compact' ? 'compact' : 'full'
+  return parseLayout(saved)
 }
 
 export async function saveLayout(mode: LayoutMode): Promise<void> {
@@ -91,7 +81,7 @@ export function applyLayout(mode: LayoutMode): Promise<void> {
 export async function loadLanguage(): Promise<Language> {
   const store = await getStore()
   const saved = await store.get<unknown>(LANGUAGE_KEY)
-  return saved === 'en' ? 'en' : 'tl'
+  return parseLanguage(saved)
 }
 
 export async function saveLanguage(language: Language): Promise<void> {
@@ -179,7 +169,7 @@ export function applyWindowTheme(choice: Appearance): Promise<void> {
 export async function loadSeasonalTheme(): Promise<boolean> {
   const store = await getStore()
   const saved = await store.get<unknown>(THEME_KEY)
-  return saved !== false
+  return parseSeasonalTheme(saved)
 }
 
 export async function saveSeasonalTheme(on: boolean): Promise<void> {

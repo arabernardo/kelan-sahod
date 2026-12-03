@@ -12,7 +12,11 @@
     "test": "vitest run",
     "tauri": "tauri",
     "tauri:dev": "node scripts/dev.mjs",
-    "release:json": "node scripts/make-latest-json.mjs"
+    "release:json": "node scripts/make-latest-json.mjs",
+    "wasm": "wasm-pack build web-wasm --target web --release --out-dir ../src/wasm --out-name kelan_sahod_web",
+    "dev:web": "npm run wasm && vite --mode web",
+    "build:web": "npm run wasm && vue-tsc --noEmit && vite build --mode web",
+    "preview:web": "vite preview --outDir dist-web"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
