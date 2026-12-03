@@ -380,3 +380,18 @@ describe('switching language live', () => {
     expect(note.value).toBe('Your payday was moved earlier because Nov 15 is a Saturday.')
   })
 })
+
+describe('tray and startup texts', () => {
+  it('has short tray texts in both languages', () => {
+    for (const lang of ['tl', 'en'] as const) {
+      setLanguage(lang)
+      for (const text of [copy.tray.open, copy.tray.quit, copy.tray.tooltip]) {
+        expect(text.trim().length).toBeGreaterThan(0)
+        expect(text.length).toBeLessThanOrEqual(60)
+      }
+      expect(copy.settings.startupToggle.length).toBeGreaterThan(0)
+      expect(copy.settings.startupError.length).toBeGreaterThan(0)
+    }
+    setLanguage('tl')
+  })
+})

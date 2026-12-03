@@ -141,6 +141,12 @@ pub fn open_feedback_form(app: AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Sets the tray menu and tooltip texts (the frontend sends the chosen language's texts from copy.ts).
+#[tauri::command]
+pub fn set_tray_labels(app: AppHandle, open: String, quit: String, tooltip: String) -> Result<(), String> {
+    crate::tray::set_labels(&app, &open, &quit, &tooltip).map_err(|e| e.to_string())
+}
+
 /// Opens the GitHub releases page in the default browser. Used only as the fallback
 /// ("Download manually") when an in-app update could not be installed.
 /// Like the feedback form, the address is fixed in Rust (`remote::RELEASES_PAGE_URL`).
@@ -193,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn the_window_may_use_the_updater_and_restart() {
+    fn the_window_may_use_the_updater_restart_and_autostart() {
         let capabilities: serde_json::Value =
             serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
         let permissions: Vec<&str> = capabilities["permissions"]
@@ -204,5 +210,8 @@ mod tests {
             .collect();
         assert!(permissions.contains(&"updater:default"));
         assert!(permissions.contains(&"process:allow-restart"));
+        for needed in ["autostart:allow-enable", "autostart:allow-disable", "autostart:allow-is-enabled"] {
+            assert!(permissions.contains(&needed), "{needed}");
+        }
     }
 }

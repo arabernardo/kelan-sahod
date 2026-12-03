@@ -1,7 +1,7 @@
 {
   "name": "kelan-sahod",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "author": "Arianna Maouna Bernardo (ariannamaounab@gmail.com)",
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-store": "^2",
     "@tauri-apps/plugin-updater": "^2.14.1",

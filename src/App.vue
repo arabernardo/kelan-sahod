@@ -10,7 +10,11 @@ import {
   getPaydayInfo,
   installUpdate,
   loadLanguage,
+  getAutostart,
   loadSeasonalTheme,
+  onWindowShown,
+  setAutostart,
+  setTrayLabels,
   loadLayout,
   loadSchedule,
   openFeedbackForm,
@@ -32,6 +36,41 @@ const schedule = ref<Schedule | null>(null)
 const info = ref<PaydayInfo | null>(null)
 const layout = ref<LayoutMode>('full')
 const feedbackError = ref(false)
+
+// Launch on startup: the real state comes from the OS startup entry.
+const autostartOn = ref(false)
+const startupError = ref(false)
+
+async function initAutostart() {
+  try {
+    autostartOn.value = await getAutostart()
+  } catch (err) {
+    console.debug('Could not read the startup setting:', err)
+  }
+}
+
+async function onAutostartChange(on: boolean) {
+  startupError.value = false
+  try {
+    await setAutostart(on)
+    autostartOn.value = on
+  } catch (err) {
+    console.debug('Could not change the startup setting:', err)
+    startupError.value = true
+    autostartOn.value = await getAutostart().catch(() => !on)
+  }
+}
+
+// The tray menu texts follow the chosen language.
+watch(
+  language,
+  () => {
+    setTrayLabels(copy.tray.open, copy.tray.quit, copy.tray.tooltip).catch((err) =>
+      console.debug('Could not set the tray texts:', err),
+    )
+  },
+  { immediate: true },
+)
 
 // Seasonal theme: Rust says which one applies today (`info.season`); the user can switch it off.
 const themeOn = ref(true)
@@ -196,6 +235,7 @@ watch(
 )
 
 function onSettingsBack() {
+  startupError.value = false
   feedbackError.value = false
   if (updateStatus.value === 'upToDate' || updateStatus.value === 'failed') updateStatus.value = 'idle'
   screen.value = schedule.value && info.value ? 'home' : 'setup'
@@ -203,7 +243,7 @@ function onSettingsBack() {
 
 async function init() {
   screen.value = 'loading'
-  await Promise.all([initLayout(), initLanguage(), initTheme()])
+  await Promise.all([initLayout(), initLanguage(), initTheme(), initAutostart()])
   try {
     const saved = await loadSchedule()
     if (!saved) {
@@ -266,15 +306,21 @@ async function syncHolidays() {
 }
 
 let timer: ReturnType<typeof setInterval> | undefined
+let stopListening: (() => void) | undefined
 
 onMounted(() => {
   init()
+  // The window may have been hidden in the tray for days: refresh when it comes back.
+  onWindowShown(refresh)
+    .then((unlisten) => (stopListening = unlisten))
+    .catch((err) => console.debug('Could not listen for the window:', err))
   timer = setInterval(refresh, 60_000)
   document.addEventListener('visibilitychange', refresh)
 })
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
+  stopListening?.()
   document.removeEventListener('visibilitychange', refresh)
 })
 </script>
@@ -313,6 +359,8 @@ onBeforeUnmount(() => {
       :language="language"
       :feedback-error="feedbackError"
       :theme-on="themeOn"
+      :autostart-on="autostartOn"
+      :startup-error="startupError"
       :update-status="updateStatus"
       :update-percent="updatePercent"
       :update-version="updateVersion"
@@ -320,6 +368,7 @@ onBeforeUnmount(() => {
       @language="onLanguageChange"
       @feedback="onFeedback"
       @theme="onThemeChange"
+      @autostart="onAutostartChange"
       @check-update="onCheckUpdate"
       @install="onInstall"
       @download="onDownload"

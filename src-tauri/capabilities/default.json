@@ -3,5 +3,12 @@
   "identifier": "default",
   "description": "Permissions for the main window: core APIs, the settings store, and in-app updates.",
   "windows": ["main"],
-  "permissions": ["core:default", "store:default", "updater:default", "process:allow-restart"]
+  "permissions": [
+    "core:default", "store:default",
+    "updater:default",
+    "process:allow-restart",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled"
+  ]
 }

@@ -1,6 +1,6 @@
 # Kelan Sahod
 
-**Version 0.1.5**
+**Version 0.1.6**
 
 **Author:** Arianna Maouna Bernardo (ariannamaounab@gmail.com)
 
@@ -196,6 +196,14 @@ Open **Settings** from the home screen.
 - **Layout: Full** (default): a wide landscape window (960 x 640) with two columns: the countdown on the left, and progress, this month's holidays and the hints on the right.
 - **Layout: Compact**: a small portrait window (380 x 540) with just the countdown, the payday date, the adjustment note, the message and the progress bar. It can't be dragged wider than 560 px, so it stays compact. Warnings about the holiday list still show.
 
+- **Startup**: **Launch when my computer starts** adds or removes the Windows startup entry. Started that way, the app opens hidden in the system tray (it is launched with `--minimized`). The checkbox shows the real state of the startup entry.
+
+### System tray
+
+Closing the window (X) only hides it; the app keeps running in the system tray next to the clock. Left-click the tray icon to bring the window back, or right-click for **Open** / **Quit**. **Quit** is the only way to fully close the app. Starting the app a second time (shortcut or startup) brings the running one back instead of opening a second copy. The tray menu follows the chosen language (texts in `src/copy.ts`, sent to Rust with `set_tray_labels`). Code: `src-tauri/src/tray.rs`, `background.rs`.
+
+Testing in dev: turning on **Launch when my computer starts** from `npm run tauri dev` registers the debug exe, so turn it off again after testing.
+
 The choice applies immediately, is saved in `settings.json` with your schedule, and is restored on the next launch (the window is sized before it is shown, so it never flashes at the wrong size). Window sizes live in `src-tauri/src/layout.rs`.
 
 **Language: Tagalog or English.** Tagalog (default) is Filipino with a conyo / Taglish tone; English is plain and friendly. The whole app switches immediately, including the countdown messages, the "naka-advance" note, weekday names and the screen reader text. The choice is saved with your other settings. Month names are written the same way in both languages ("Dec 14"), and holiday names are shown as listed in the data.
@@ -270,6 +278,10 @@ The nominal payday is the date from the schedule (a day of 29-31 means the last 
 The next payday is found by adjusting every candidate first (previous month, this month, next two months) and picking the earliest **actual** date that is today or later.
 
 ## Changelog
+
+### 0.1.6
+- **System tray.** Closing the window now hides it to the tray instead of quitting; tray menu with Open / Quit, left-click to reopen. A single-instance guard brings the running app back instead of opening a second one. The countdown refreshes when the window comes back.
+- **Launch on startup.** New Settings > Startup checkbox; starts hidden in the tray. New dependencies: `tauri-plugin-autostart`, `tauri-plugin-single-instance`, tauri `tray-icon` feature (Rust) and `@tauri-apps/plugin-autostart` (npm). New permissions: `autostart:allow-enable`, `autostart:allow-disable`, `autostart:allow-is-enabled`.
 
 ### 0.1.5
 - **In-app updates (Tauri updater).** The banner and the Settings button now say **Install and restart**: the app downloads the signed update from your GitHub release, verifies it, installs it and restarts, with a progress percentage and a **Download manually** fallback if something fails. This replaces the earlier "open the download page" check (the pure `update.rs` module is gone). New: `scripts/make-latest-json.mjs` (`npm run release:json`) to create `latest.json`, plus tests for it. Config guards in the Rust tests (same version in `Cargo.toml` and `tauri.conf.json`, updater endpoint, permissions). New dependencies: `tauri-plugin-updater`, `tauri-plugin-process` (Rust) and `@tauri-apps/plugin-updater`, `@tauri-apps/plugin-process` (npm). Needs the one-time signing key setup; see "Releasing a new version".

@@ -8,6 +8,8 @@ const props = defineProps<{
   language: Language
   feedbackError?: boolean
   themeOn: boolean
+  autostartOn: boolean
+  startupError?: boolean
   updateStatus: UpdateStatus
   /** Download progress 0-100 while installing, or null when unknown */
   updatePercent?: number | null
@@ -19,6 +21,7 @@ const emit = defineEmits<{
   language: [language: Language]
   feedback: []
   theme: [on: boolean]
+  autostart: [on: boolean]
   checkUpdate: []
   install: []
   download: []
@@ -112,6 +115,20 @@ const updateLine = computed(() => {
         />
         <span>{{ copy.settings.themeToggle }}</span>
       </label>
+    </section>
+
+    <section class="feedback" aria-labelledby="startup-title">
+      <h2 id="startup-title" class="feedback__title">{{ copy.settings.startupTitle }}</h2>
+      <p class="feedback__text">{{ copy.settings.startupHint }}</p>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          :checked="autostartOn"
+          @change="emit('autostart', ($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ copy.settings.startupToggle }}</span>
+      </label>
+      <p v-if="startupError" class="feedback__error" role="alert">{{ copy.settings.startupError }}</p>
     </section>
 
     <section class="feedback" aria-labelledby="feedback-title">

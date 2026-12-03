@@ -1,6 +1,6 @@
 [package]
 name = "kelan-sahod"
-version = "0.1.5"
+version = "0.1.6"
 description = "Kelan Sahod: countdown to your next payday"
 authors = ["Arianna Maouna Bernardo <ariannamaounab@gmail.com>"]
 edition = "2021"
@@ -14,7 +14,7 @@ doctest = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-store = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
@@ -24,3 +24,5 @@ chrono-tz = "0.10"
 ureq = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"

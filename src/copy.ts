@@ -167,6 +167,11 @@ const tl = {
     cancel: 'Bumalik',
   },
 
+  tray: {
+    open: 'Buksan ang Kelan Sahod',
+    quit: 'Quit',
+    tooltip: 'Kelan Sahod',
+  },
   home: {
     // Big heading on payday (instead of the number 0)
     paydayTitle: 'Sahod na!',
@@ -222,6 +227,10 @@ const tl = {
     themeTitle: 'Theme',
     themeHint: 'Pang-season na kulay, snow at messages kapag may special theme ang app.',
     themeToggle: 'Ipakita ang kasalukuyang theme',
+    startupTitle: 'Startup',
+    startupHint: 'Kapag isinara mo ang window, tuloy lang ang app sa system tray (sa tabi ng orasan). Para tuluyang isara, i-right-click ang icon at piliin ang Quit.',
+    startupToggle: 'I-launch kapag nag-start ang computer',
+    startupError: 'Hindi ma-update ang startup setting. Subukan ulit.',
     updatesTitle: 'Updates',
     updatesButton: 'Tingnan kung may update',
     updatesChecking: 'Chine-check…',
@@ -371,6 +380,11 @@ const en: Copy = {
     cancel: 'Back',
   },
 
+  tray: {
+    open: 'Open Kelan Sahod',
+    quit: 'Quit',
+    tooltip: 'Kelan Sahod',
+  },
   home: {
     paydayTitle: 'Payday!',
     unit: (n: number): string => (n === 1 ? 'day to go' : 'days to go'),
@@ -424,6 +438,10 @@ const en: Copy = {
     themeTitle: 'Theme',
     themeHint: 'Seasonal colors, snow and messages whenever the app has a special theme.',
     themeToggle: 'Show the current theme',
+    startupTitle: 'Startup',
+    startupHint: 'Closing the window keeps the app running in the system tray (next to the clock). To quit for real, right-click the icon and choose Quit.',
+    startupToggle: 'Launch when my computer starts',
+    startupError: 'Could not change the startup setting. Try again.',
     updatesTitle: 'Updates',
     updatesButton: 'Check for updates',
     updatesChecking: 'Checking…',

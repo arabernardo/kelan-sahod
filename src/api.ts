@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { load, type Store } from '@tauri-apps/plugin-store'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
+import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
+import { listen } from '@tauri-apps/api/event'
 import type { Language, LayoutMode, PaydayInfo, Schedule } from './types'
 
 export type { Update }
@@ -131,6 +133,26 @@ export async function installUpdate(update: Update, onProgress: (percent: number
 /** Opens the GitHub releases page in the default browser (manual-download fallback). Address lives in Rust. */
 export function openReleasePage(): Promise<void> {
   return invoke<void>('open_release_page')
+}
+
+/** Whether the app starts with Windows (the real state of the startup entry, not a saved copy). */
+export function getAutostart(): Promise<boolean> {
+  return isEnabled()
+}
+
+export async function setAutostart(on: boolean): Promise<void> {
+  if (on) await enable()
+  else await disable()
+}
+
+/** Sends the tray menu texts of the chosen language to Rust (they live in copy.ts). */
+export function setTrayLabels(open: string, quit: string, tooltip: string): Promise<void> {
+  return invoke<void>('set_tray_labels', { open, quit, tooltip })
+}
+
+/** Calls back when the window is brought back from the tray. Returns the unlisten function. */
+export function onWindowShown(handler: () => void): Promise<() => void> {
+  return listen('main-window-shown', handler)
 }
 
 /** Whether the seasonal theme may show (it still only appears in its own dates). On unless turned off. */
