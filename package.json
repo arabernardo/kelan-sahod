@@ -1,7 +1,7 @@
 {
   "name": "kelan-sahod",
   "private": true,
-  "version": "0.1.6",
+  "version": "0.1.7",
   "author": "Arianna Maouna Bernardo (ariannamaounab@gmail.com)",
   "type": "module",
   "scripts": {

@@ -4,7 +4,9 @@ import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart'
 import { listen } from '@tauri-apps/api/event'
-import type { Language, LayoutMode, PaydayInfo, Schedule } from './types'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { parseAppearance, windowTheme } from './appearance'
+import type { Appearance, Language, LayoutMode, PaydayInfo, Schedule } from './types'
 
 export type { Update }
 
@@ -12,6 +14,7 @@ const SCHEDULE_KEY = 'schedule'
 const LAYOUT_KEY = 'layout'
 const LANGUAGE_KEY = 'language'
 const THEME_KEY = 'seasonalTheme'
+const APPEARANCE_KEY = 'appearance'
 let storePromise: Promise<Store> | null = null
 
 function getStore(): Promise<Store> {
@@ -153,6 +156,23 @@ export function setTrayLabels(open: string, quit: string, tooltip: string): Prom
 /** Calls back when the window is brought back from the tray. Returns the unlisten function. */
 export function onWindowShown(handler: () => void): Promise<() => void> {
   return listen('main-window-shown', handler)
+}
+
+/** Saved light/dark choice. System unless the user picked one. */
+export async function loadAppearance(): Promise<Appearance> {
+  const store = await getStore()
+  return parseAppearance(await store.get<unknown>(APPEARANCE_KEY))
+}
+
+export async function saveAppearance(choice: Appearance): Promise<void> {
+  const store = await getStore()
+  await store.set(APPEARANCE_KEY, choice)
+  await store.save()
+}
+
+/** Makes the native window (title bar) match the choice; "system" lets it follow Windows. */
+export function applyWindowTheme(choice: Appearance): Promise<void> {
+  return getCurrentWindow().setTheme(windowTheme(choice))
 }
 
 /** Whether the seasonal theme may show (it still only appears in its own dates). On unless turned off. */

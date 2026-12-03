@@ -1,6 +1,6 @@
 # Kelan Sahod
 
-**Version 0.1.6**
+**Version 0.1.7**
 
 **Author:** Arianna Maouna Bernardo (ariannamaounab@gmail.com)
 
@@ -196,6 +196,7 @@ Open **Settings** from the home screen.
 - **Layout: Full** (default): a wide landscape window (960 x 640) with two columns: the countdown on the left, and progress, this month's holidays and the hints on the right.
 - **Layout: Compact**: a small portrait window (380 x 540) with just the countdown, the payday date, the adjustment note, the message and the progress bar. It can't be dragged wider than 560 px, so it stays compact. Warnings about the holiday list still show.
 
+- **Appearance**: **Follow system** (default), **Light** or **Dark**. Follow system switches live with the Windows light/dark mode; Light and Dark stay fixed. The window title bar matches the choice. Saved as `appearance` in `settings.json`. Colors are CSS variables in `src/style.css` (`[data-mode='dark']`, plus one dark block per seasonal theme); `src/appearance.ts` decides the mode.
 - **Startup**: **Launch when my computer starts** adds or removes the Windows startup entry. Started that way, the app opens hidden in the system tray (it is launched with `--minimized`). The checkbox shows the real state of the startup entry.
 
 ### System tray
@@ -278,6 +279,9 @@ The nominal payday is the date from the schedule (a day of 29-31 means the last 
 The next payday is found by adjusting every candidate first (previous month, this month, next two months) and picking the earliest **actual** date that is today or later.
 
 ## Changelog
+
+### 0.1.7
+- **Light / dark mode.** New Settings > Appearance: Follow system (default), Light or Dark. Dark mode already followed the system before; now you can force either one, and the window title bar follows too. All seasonal themes have light and dark looks. New permission: `core:window:allow-set-theme`.
 
 ### 0.1.6
 - **System tray.** Closing the window now hides it to the tray instead of quitting; tray menu with Open / Quit, left-click to reopen. A single-instance guard brings the running app back instead of opening a second one. The countdown refreshes when the window comes back.

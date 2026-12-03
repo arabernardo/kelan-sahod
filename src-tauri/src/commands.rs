@@ -210,6 +210,7 @@ mod tests {
             .collect();
         assert!(permissions.contains(&"updater:default"));
         assert!(permissions.contains(&"process:allow-restart"));
+        assert!(permissions.contains(&"core:window:allow-set-theme"));
         for needed in ["autostart:allow-enable", "autostart:allow-disable", "autostart:allow-is-enabled"] {
             assert!(permissions.contains(&needed), "{needed}");
         }

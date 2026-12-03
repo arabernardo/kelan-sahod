@@ -18,6 +18,9 @@ export type UpdateStatus = 'idle' | 'checking' | 'upToDate' | 'available' | 'ins
 /** Seasonal theme decided by Rust (the rules and their priority are in src-tauri/src/season.rs) */
 export type Season = 'christmas' | 'newYear' | 'chineseNewYear' | 'valentines'
 
+/** Light/dark choice: follow the system, or always light, or always dark */
+export type Appearance = 'system' | 'light' | 'dark'
+
 /** Window layout: a small countdown-only window, or the full two-column landscape window */
 export type LayoutMode = 'compact' | 'full'
 

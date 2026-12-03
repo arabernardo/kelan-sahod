@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copy } from '../copy'
-import type { Language, LayoutMode, UpdateStatus } from '../types'
+import type { Appearance, Language, LayoutMode, UpdateStatus } from '../types'
 
 const props = defineProps<{
   layout: LayoutMode
   language: Language
+  appearance: Appearance
   feedbackError?: boolean
   themeOn: boolean
   autostartOn: boolean
@@ -19,6 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   layout: [mode: LayoutMode]
   language: [language: Language]
+  appearance: [choice: Appearance]
   feedback: []
   theme: [on: boolean]
   autostart: [on: boolean]
@@ -32,6 +34,12 @@ const emit = defineEmits<{
 const layoutOptions = computed<{ id: LayoutMode; label: string; hint: string }[]>(() => [
   { id: 'compact', label: copy.settings.compactLabel, hint: copy.settings.compactHint },
   { id: 'full', label: copy.settings.fullLabel, hint: copy.settings.fullHint },
+])
+
+const appearanceOptions = computed<{ id: Appearance; label: string; hint: string }[]>(() => [
+  { id: 'system', label: copy.settings.appearanceSystemLabel, hint: copy.settings.appearanceSystemHint },
+  { id: 'light', label: copy.settings.appearanceLightLabel, hint: copy.settings.appearanceLightHint },
+  { id: 'dark', label: copy.settings.appearanceDarkLabel, hint: copy.settings.appearanceDarkHint },
 ])
 
 const languageOptions = computed<{ id: Language; label: string; hint: string }[]>(() => [
@@ -61,7 +69,7 @@ const updateLine = computed(() => {
     <h1 class="settings__title">{{ copy.settings.title }}</h1>
 
     <div class="settings__groups">
-      <fieldset class="choices">
+      <fieldset class="choices choices--side">
         <legend class="choices__legend">{{ copy.settings.layoutLegend }}</legend>
 
         <label
@@ -69,6 +77,7 @@ const updateLine = computed(() => {
           :key="option.id"
           class="choice"
           :class="{ 'choice--on': layout === option.id }"
+          :title="option.hint"
         >
           <input
             type="radio"
@@ -82,26 +91,49 @@ const updateLine = computed(() => {
         </label>
       </fieldset>
 
-      <fieldset class="choices">
-        <legend class="choices__legend">{{ copy.settings.languageLegend }}</legend>
+      <div class="setting-row" role="radiogroup" aria-labelledby="appearance-label">
+        <span id="appearance-label" class="setting-row__label">{{ copy.settings.appearanceLegend }}</span>
+        <div class="segmented">
+          <label
+            v-for="option in appearanceOptions"
+            :key="option.id"
+            class="segment"
+            :class="{ 'segment--on': appearance === option.id }"
+            :title="option.hint"
+          >
+            <input
+              type="radio"
+              name="appearance"
+              :value="option.id"
+              :checked="appearance === option.id"
+              @change="emit('appearance', option.id)"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        </div>
+      </div>
 
-        <label
-          v-for="option in languageOptions"
-          :key="option.id"
-          class="choice"
-          :class="{ 'choice--on': language === option.id }"
-        >
-          <input
-            type="radio"
-            name="language"
-            :value="option.id"
-            :checked="language === option.id"
-            @change="emit('language', option.id)"
-          />
-          <span class="choice__label">{{ option.label }}</span>
-          <span class="choice__hint">{{ option.hint }}</span>
-        </label>
-      </fieldset>
+      <div class="setting-row" role="radiogroup" aria-labelledby="language-label">
+        <span id="language-label" class="setting-row__label">{{ copy.settings.languageLegend }}</span>
+        <div class="segmented">
+          <label
+            v-for="option in languageOptions"
+            :key="option.id"
+            class="segment"
+            :class="{ 'segment--on': language === option.id }"
+            :title="option.hint"
+          >
+            <input
+              type="radio"
+              name="language"
+              :value="option.id"
+              :checked="language === option.id"
+              @change="emit('language', option.id)"
+            />
+            <span>{{ option.label }}</span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <section class="feedback" aria-labelledby="theme-title">

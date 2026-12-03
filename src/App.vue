@@ -10,7 +10,10 @@ import {
   getPaydayInfo,
   installUpdate,
   loadLanguage,
+  applyWindowTheme,
   getAutostart,
+  loadAppearance,
+  saveAppearance,
   loadSeasonalTheme,
   onWindowShown,
   setAutostart,
@@ -27,7 +30,8 @@ import {
 } from './api'
 import { copy, language, setLanguage } from './copy'
 import type { Update } from './api'
-import type { Language, LayoutMode, PaydayInfo, Schedule, UpdateStatus } from './types'
+import { resolveMode } from './appearance'
+import type { Appearance, Language, LayoutMode, PaydayInfo, Schedule, UpdateStatus } from './types'
 
 type Screen = 'loading' | 'setup' | 'home' | 'settings' | 'error'
 
@@ -36,6 +40,42 @@ const schedule = ref<Schedule | null>(null)
 const info = ref<PaydayInfo | null>(null)
 const layout = ref<LayoutMode>('full')
 const feedbackError = ref(false)
+
+// Light / dark: the saved choice, or the system's. The CSS reads [data-mode] on the page root.
+const appearance = ref<Appearance>('system')
+const colorQuery = window.matchMedia('(prefers-color-scheme: dark)')
+const systemDark = ref(colorQuery.matches)
+const onSystemColorChange = (event: MediaQueryListEvent) => {
+  systemDark.value = event.matches
+}
+colorQuery.addEventListener('change', onSystemColorChange)
+
+watch(
+  [appearance, systemDark],
+  () => {
+    document.documentElement.dataset.mode = resolveMode(appearance.value, systemDark.value)
+  },
+  { immediate: true },
+)
+
+async function initAppearance() {
+  try {
+    appearance.value = await loadAppearance()
+    await applyWindowTheme(appearance.value)
+  } catch (err) {
+    console.debug('Could not load the appearance setting:', err)
+  }
+}
+
+async function onAppearanceChange(choice: Appearance) {
+  appearance.value = choice
+  try {
+    await saveAppearance(choice)
+    await applyWindowTheme(choice)
+  } catch (err) {
+    console.error(err)
+  }
+}
 
 // Launch on startup: the real state comes from the OS startup entry.
 const autostartOn = ref(false)
@@ -243,7 +283,7 @@ function onSettingsBack() {
 
 async function init() {
   screen.value = 'loading'
-  await Promise.all([initLayout(), initLanguage(), initTheme(), initAutostart()])
+  await Promise.all([initLayout(), initLanguage(), initTheme(), initAppearance(), initAutostart()])
   try {
     const saved = await loadSchedule()
     if (!saved) {
@@ -321,6 +361,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
   stopListening?.()
+  colorQuery.removeEventListener('change', onSystemColorChange)
   document.removeEventListener('visibilitychange', refresh)
 })
 </script>
@@ -357,6 +398,7 @@ onBeforeUnmount(() => {
       v-else-if="screen === 'settings'"
       :layout="layout"
       :language="language"
+      :appearance="appearance"
       :feedback-error="feedbackError"
       :theme-on="themeOn"
       :autostart-on="autostartOn"
@@ -366,6 +408,7 @@ onBeforeUnmount(() => {
       :update-version="updateVersion"
       @layout="onLayoutChange"
       @language="onLanguageChange"
+      @appearance="onAppearanceChange"
       @feedback="onFeedback"
       @theme="onThemeChange"
       @autostart="onAutostartChange"

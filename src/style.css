@@ -1,7 +1,8 @@
-/* Kelan Sahod: one accent (money green), light + dark via prefers-color-scheme. */
+/* Kelan Sahod: one accent (money green). Light + dark: App.vue sets data-mode on the page root
+   (the user's choice, or the system's). */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   --bg: #e8efe9;
   --surface: #f6f9f6;
@@ -27,22 +28,23 @@
     -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1510;
-    --surface: #14231b;
-    --ink: #e5f1e8;
-    --muted: #9db6a5;
-    --line: #294034;
-    --faded: #7f9988;
+/* Dark mode */
+:root[data-mode='dark'] {
+  color-scheme: dark;
 
-    --accent: #5ccb8b;
-    --on-accent: #06200f;
+  --bg: #0b1510;
+  --surface: #14231b;
+  --ink: #e5f1e8;
+  --muted: #9db6a5;
+  --line: #294034;
+  --faded: #7f9988;
 
-    --hero: #0e5a34;
+  --accent: #5ccb8b;
+  --on-accent: #06200f;
 
-    --danger: #ff8f84;
-  }
+  --hero: #0e5a34;
+
+  --danger: #ff8f84;
 }
 
 *,
@@ -604,6 +606,85 @@ body {
 
 /* ---------- settings ---------- */
 
+/* Layout: the two options side by side */
+.choices--side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.choices--side .choices__legend {
+  grid-column: 1 / -1;
+}
+
+.choices--side .choice {
+  padding: 12px 14px;
+  gap: 0 10px;
+}
+
+.choices--side .choice input {
+  grid-row: auto;
+}
+
+.choices--side .choice__label {
+  font-size: 1.1rem;
+}
+
+/* one line per option: the explanation moves to the tooltip */
+.choices--side .choice__hint {
+  display: none;
+}
+
+/* Appearance and Language: one minimal row each, name on the left, pills on the right */
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.setting-row__label {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.segment {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segment--on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* the radio stays for keyboards and screen readers, but the pill is the control */
+.segment input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segment:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .settings {
   display: flex;
   flex-direction: column;
@@ -670,15 +751,13 @@ body {
   --flake: #6d9fc4;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='christmas'],
-  :root[data-theme='newYear'] {
-    --bg: #0d1712;
-    --surface: #16251c;
-    --line: #2d4437;
-    --hero: #8f1b27;
-    --flake: #ffffff;
-  }
+:root[data-mode='dark'][data-theme='christmas'],
+:root[data-mode='dark'][data-theme='newYear'] {
+  --bg: #0d1712;
+  --surface: #16251c;
+  --line: #2d4437;
+  --hero: #8f1b27;
+  --flake: #ffffff;
 }
 
 /* Chinese New Year: red and gold */
@@ -707,26 +786,24 @@ body {
   --flake: #e0457b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='chineseNewYear'] {
-    --bg: #1a0c0c;
-    --surface: #2a1414;
-    --line: #4a2a22;
-    --accent: #f0bc3c;
-    --on-accent: #2a1700;
-    --hero: #9c1218;
-    --flake: #f0bc3c;
-  }
+:root[data-mode='dark'][data-theme='chineseNewYear'] {
+  --bg: #1a0c0c;
+  --surface: #2a1414;
+  --line: #4a2a22;
+  --accent: #f0bc3c;
+  --on-accent: #2a1700;
+  --hero: #9c1218;
+  --flake: #f0bc3c;
+}
 
-  :root[data-theme='valentines'] {
-    --bg: #1a0d13;
-    --surface: #2a1520;
-    --line: #4a2838;
-    --accent: #ff8fb5;
-    --on-accent: #2a0a15;
-    --hero: #a5124a;
-    --flake: #ff9fc0;
-  }
+:root[data-mode='dark'][data-theme='valentines'] {
+  --bg: #1a0d13;
+  --surface: #2a1520;
+  --line: #4a2838;
+  --accent: #ff8fb5;
+  --on-accent: #2a0a15;
+  --hero: #a5124a;
+  --flake: #ff9fc0;
 }
 
 .greeting {
@@ -888,15 +965,28 @@ body {
     font-size: 3.4rem;
   }
 
-  /* Settings: layout and language side by side */
+  /* Settings: a wider column */
   .settings {
     max-width: 800px;
   }
 
-  .settings__groups {
+  /* Settings items: text on the left, the control on the right, on one row */
+  .feedback {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 24px;
     align-items: start;
+  }
+
+  .feedback > * {
+    grid-column: 1;
+  }
+
+  .feedback > .toggle,
+  .feedback > .btn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
   }
 
   .setup__form {
