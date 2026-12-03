@@ -282,6 +282,7 @@ The next payday is found by adjusting every candidate first (previous month, thi
 
 ### 0.1.7
 - **Light / dark mode.** New Settings > Appearance: Follow system (default), Light or Dark. Dark mode already followed the system before; now you can force either one, and the window title bar follows too. All seasonal themes have light and dark looks. New permission: `core:window:allow-set-theme`.
+- **Settings layout.** Appearance and Language are now segmented toggles, and option hints show as tooltips. New `src/appearance.ts` with tests, and a Rust config test guards the new permission.
 
 ### 0.1.6
 - **System tray.** Closing the window now hides it to the tray instead of quitting; tray menu with Open / Quit, left-click to reopen. A single-instance guard brings the running app back instead of opening a second one. The countdown refreshes when the window comes back.
