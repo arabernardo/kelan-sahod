@@ -1,0 +1,12 @@
+C:\Users\arianna.bernardo\Documents\HUAWEI\kelan-sahod\web-wasm\target\debug\build\serde/7ae7466fe2bb4e96\out\serde-7ae7466fe2bb4e96.d: C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\arianna.bernardo\Documents\HUAWEI\kelan-sahod\web-wasm\target\debug\build\serde/72bfc3d508d9bca4\out/private.rs
+
+C:\Users\arianna.bernardo\Documents\HUAWEI\kelan-sahod\web-wasm\target\debug\build\serde/7ae7466fe2bb4e96\out\libserde-7ae7466fe2bb4e96.rmeta: C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\arianna.bernardo\Documents\HUAWEI\kelan-sahod\web-wasm\target\debug\build\serde/72bfc3d508d9bca4\out/private.rs
+
+C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs:
+C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs:
+C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs:
+C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:
+C:\Users\arianna.bernardo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs:
+C:\Users\arianna.bernardo\Documents\HUAWEI\kelan-sahod\web-wasm\target\debug\build\serde/72bfc3d508d9bca4\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\Users\\arianna.bernardo\\Documents\\HUAWEI\\kelan-sahod\\web-wasm\\target\\debug\\build\\serde/72bfc3d508d9bca4\\out
